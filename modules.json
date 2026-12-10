@@ -61,15 +61,15 @@
     {
       "id": "youtube-music",
       "name": "YouTube Music",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "type": "module",
       "description": "YouTube Music auf der Xeneon Edge: ein Player im Hintergrund (mit Google-Anmeldung, damit dein Premium gilt, und einstellbarer Audioqualität) und ein Widget für die Größen S und M zum Steuern und Durchblättern von Startseite, Bibliothek, Suche und Warteschlange.",
-      "notes": "„Läuft“ neu: kleineres Cover, große Player-Knöpfe daneben, Fortschritt unten über die ganze Breite. Ausgewählte Titel starten jetzt zuverlässig statt pausiert zu laden.",
+      "notes": "„Läuft“: Player-Knöpfe mittig über der Zeile darunter. Dazu aus 1.0.1: kleineres Cover, Fortschritt unten, Titel starten zuverlässig.",
       "repo": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/tree/main/modules/youtube-music",
       "requires": "1.3.0",
-      "url": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/releases/download/youtube-music-v1.0.1/youtube-music-1.0.1.zip",
-      "sha256": "a557e5232d96d730db4648ef71b8157a4b2fe7c683a6f4cd6ddbd52ee35e3bc6",
-      "size": 354782
+      "url": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/releases/download/youtube-music-v1.0.2/youtube-music-1.0.2.zip",
+      "sha256": "14a43d60afde41352bb1ed095db4ba5cd87a211e854fdf786e780f33280ab89e",
+      "size": 354993
     }
   ]
 }
