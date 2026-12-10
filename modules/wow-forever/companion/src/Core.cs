@@ -103,9 +103,13 @@ namespace Ascandir.XeneonEdge
         string logRest = "";
         const int LogKeep = 30000;
 
+        /// <summary>Früherer Speicherort (Einzel-App). Die Toolsuite setzt DataDirOverride auf ihren Datenordner.</summary>
+        public static readonly string DefaultDataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Ascandir Xeneon Edge");
+        public static string DataDirOverride;
+
         public Core()
         {
-            DataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Ascandir Xeneon Edge");
+            DataDir = DataDirOverride ?? DefaultDataDir;
             MapDir = Path.Combine(DataDir, "karten");
             CacheDir = Path.Combine(DataDir, "cache");
             LogFile = Path.Combine(DataDir, "protokoll.txt");

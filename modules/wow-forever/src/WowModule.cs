@@ -43,6 +43,35 @@ namespace Ascandir.XeneonEdge
         {
             this.host = host;
             ModuleDir = host.ModuleDir;
+            // Karten, Zwischenspeicher, Einstellungen und Protokoll liegen im Datenordner des Moduls (im Installationsordner der Toolsuite)
+            Core.DataDirOverride = host.DataDir;
+            MigrateOldData();
+        }
+
+        /// <summary>Daten der früheren Einzel-App (%LOCALAPPDATA%\Ascandir Xeneon Edge) einmalig herüberholen – nur wenn die alte App nicht mehr läuft.</summary>
+        void MigrateOldData()
+        {
+            string old = Core.DefaultDataDir, now = host.DataDir;
+            try
+            {
+                if (!Directory.Exists(old) || string.Equals(Path.GetFullPath(old), Path.GetFullPath(now), StringComparison.OrdinalIgnoreCase)) return;
+                if (LegacyApp.IsRunning) { host.Log("Alte Daten bleiben vorerst in " + old + " (alte Begleit-App läuft noch)."); return; }
+                int n = 0;
+                foreach (var d in Directory.GetDirectories(old))
+                {
+                    string to = Path.Combine(now, Path.GetFileName(d));
+                    if (Directory.Exists(to)) continue;
+                    Paths.MoveDir(d, to); n++;
+                }
+                foreach (var f in Directory.GetFiles(old))
+                {
+                    string to = Path.Combine(now, Path.GetFileName(f));
+                    if (!File.Exists(to)) File.Copy(f, to);
+                }
+                Directory.Delete(old, true);
+                host.Log("Karten und Zwischenspeicher übernommen aus " + old + " (" + n + " Ordner).");
+            }
+            catch (Exception e) { host.Log("Übernahme alter Daten: " + e.Message); }
         }
 
         public void Start()
@@ -181,10 +210,11 @@ namespace Ascandir.XeneonEdge
         public void TakeOverLegacy()
         {
             if (MessageBox.Show("Die alte Begleit-App „Ascandir Xeneon Edge“ beenden und deinstallieren?\n\n" +
-                "Karten, Zwischenspeicher, Einstellungen, das Ingame-Addon und das Widget in iCUE bleiben erhalten – das Modul nutzt sie weiter.",
+                "Karten, Zwischenspeicher, Einstellungen, das Ingame-Addon und das Widget in iCUE bleiben erhalten – Karten und Zwischenspeicher wandern in den Ordner der Toolsuite.",
                 "WoW Forever", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             LegacyApp.Remove();
             System.Threading.Thread.Sleep(500);
+            if (core != null) { core.Stop(); MigrateOldData(); core = new Core(); core.Start(); }
             if (core != null) StartWeb();
             MessageBox.Show(webOk ? "Erledigt. Das Modul hat übernommen." : "Alte App entfernt, aber der Webserver startet noch nicht:\n" + web.Error,
                 "WoW Forever", MessageBoxButtons.OK, webOk ? MessageBoxIcon.Information : MessageBoxIcon.Warning);

@@ -591,11 +591,19 @@ namespace Ascandir.Toolsuite
 
             var row = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0, 10, 0, 0) };
             row.Controls.Add(Btn("Protokoll öffnen", () => Open(Paths.LogFile)));
-            row.Controls.Add(Btn("Datenordner öffnen", () => Open(Paths.Root)));
+            row.Controls.Add(Btn("Installationsordner öffnen", () => Open(Paths.Root)));
             row.Controls.Add(Btn("GitHub-Seite", () => Open(Net.RepoUrl)));
             row.Controls.Add(Btn("Toolsuite neu starten", Program.Restart));
             opts.Controls.Add(row);
 
+            var where = new Label
+            {
+                AutoSize = true, MaximumSize = new Size(900, 0), Margin = new Padding(0, 12, 0, 0),
+                Text = "Speicherort für Toolsuite, Module und alle ihre Daten:  " + Paths.Root +
+                       (Paths.UsingFallback ? "\nAchtung: Der Installationsordner ist nicht beschreibbar (z. B. C:\\Program Files). Installiere die Toolsuite in einen anderen Ordner, damit alles dort landet." : "")
+            };
+            if (Paths.UsingFallback) where.ForeColor = Color.FromArgb(190, 60, 30);
+            opts.Controls.Add(where);
             var lbl = new Label { Text = "Protokoll (live):", AutoSize = true, Margin = new Padding(0, 12, 0, 4) };
             opts.Controls.Add(lbl);
 

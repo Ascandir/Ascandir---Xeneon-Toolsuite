@@ -14,9 +14,9 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Ascandir Xeneon Toolsuite")]
 [assembly: AssemblyCompany("Ascandir")]
 [assembly: AssemblyCopyright("Ascandir")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
-[assembly: AssemblyInformationalVersion("1.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyInformationalVersion("1.1.0")]
 
 namespace Ascandir.Toolsuite
 {
@@ -75,6 +75,7 @@ namespace Ascandir.Toolsuite
 
             Paths.Ensure();
             Log.Write("Toolsuite", "Start, Version " + Version);
+            Paths.LogStartup();
             var settings = SuiteSettings.Load();
             mgr = new ModuleManager(settings);
             mgr.ApplyPending();

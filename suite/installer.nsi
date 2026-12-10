@@ -34,6 +34,7 @@ VIAddVersionKey "LegalCopyright" "Ascandir"
 !define MUI_UNICON "app.ico"
 !define MUI_WELCOMEPAGE_TITLE "Ascandir Xeneon Toolsuite"
 !define MUI_WELCOMEPAGE_TEXT "Die Toolsuite bündelt alle Ascandir-Tools für deine Corsair Xeneon Edge in einer App mit einem einzigen Symbol im Infobereich.$\r$\n$\r$\nModule wie die WoW-Forever-Widgets oder den Edge Switcher installierst und aktualisierst du danach direkt in der Toolsuite.$\r$\n$\r$\nAdminrechte sind nicht nötig."
+!define MUI_DIRECTORYPAGE_TEXT_TOP "Wähle den Ordner für die Toolsuite. Hier landet ALLES: die Toolsuite, alle Module, ihre Einstellungen und Zwischenspeicher (z. B. die WoW-Karten). Auf Laufwerk C: wird nichts weiter abgelegt.$\r$\n$\r$\nTipp: Einen Ordner auf einem anderen Laufwerk wählen, z. B. D:\Ascandir\Xeneon Toolsuite. Nicht unter C:\Program Files – dort darf die Toolsuite ohne Adminrechte nichts speichern."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${EXE}"
 !define MUI_FINISHPAGE_RUN_TEXT "Toolsuite jetzt starten"
 
@@ -88,7 +89,14 @@ Section "Uninstall"
   Delete "$INSTDIR\${EXE}.config"
   Delete "$INSTDIR\app.ico"
   Delete "$INSTDIR\uninstall.exe"
-  RMDir "$INSTDIR"
-  MessageBox MB_YESNO "Installierte Module und ihre Einstellungen ebenfalls löschen?" /SD IDNO IDNO +2
+  MessageBox MB_YESNO "Installierte Module und alle ihre Daten (Einstellungen, WoW-Karten, Zwischenspeicher) ebenfalls löschen?" /SD IDNO IDNO keep
+    RMDir /r "$INSTDIR\modules"
+    RMDir /r "$INSTDIR\data"
+    RMDir /r "$INSTDIR\downloads"
+    Delete "$INSTDIR\toolsuite.json"
+    Delete "$INSTDIR\protokoll.txt"
+    Delete "$INSTDIR\protokoll.txt.alt"
     RMDir /r "$LOCALAPPDATA\${APPNAME}"
+  keep:
+  RMDir "$INSTDIR"
 SectionEnd

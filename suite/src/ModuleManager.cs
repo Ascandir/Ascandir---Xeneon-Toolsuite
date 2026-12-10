@@ -11,20 +11,98 @@ using System.Windows.Forms;
 
 namespace Ascandir.Toolsuite
 {
+    /// <summary>Alle Dateien der Toolsuite liegen im Installationsordner: modules\, data\, downloads\, Einstellungen, Protokoll.
+    /// Nur wenn der Ordner nicht beschreibbar ist (z. B. C:\Program Files ohne Adminrechte), weicht sie nach %LOCALAPPDATA% aus.</summary>
     public static class Paths
     {
-        public static readonly string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Ascandir Xeneon Toolsuite");
-        public static readonly string Modules = Path.Combine(Root, "modules");
-        public static readonly string Data = Path.Combine(Root, "data");
-        public static readonly string Downloads = Path.Combine(Root, "downloads");
-        public static readonly string LogFile = Path.Combine(Root, "protokoll.txt");
-        public static readonly string SettingsFile = Path.Combine(Root, "toolsuite.json");
+        public static readonly string OldRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Ascandir Xeneon Toolsuite");
+        public static string Root { get; private set; }
+        public static bool UsingFallback { get; private set; }
+        public static string Modules { get { return Path.Combine(Root, "modules"); } }
+        public static string Data { get { return Path.Combine(Root, "data"); } }
+        public static string Downloads { get { return Path.Combine(Root, "downloads"); } }
+        public static string LogFile { get { return Path.Combine(Root, "protokoll.txt"); } }
+        public static string SettingsFile { get { return Path.Combine(Root, "toolsuite.json"); } }
+        static string pendingMigrationNote;
 
         public static void Ensure()
         {
+            string appDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\', '/');
+            if (Writable(appDir)) Root = appDir;
+            else { Root = OldRoot; UsingFallback = true; }
             Directory.CreateDirectory(Modules);
             Directory.CreateDirectory(Data);
             Directory.CreateDirectory(Downloads);
+            MigrateOldRoot();
+        }
+
+        static bool Writable(string dir)
+        {
+            try
+            {
+                string t = Path.Combine(dir, ".schreibtest-" + Guid.NewGuid().ToString("N"));
+                File.WriteAllText(t, "");
+                File.Delete(t);
+                return true;
+            }
+            catch { return false; }
+        }
+
+        /// <summary>Daten früherer Versionen (lagen in %LOCALAPPDATA%) einmalig in den Installationsordner holen.</summary>
+        static void MigrateOldRoot()
+        {
+            if (UsingFallback || !Directory.Exists(OldRoot)) return;
+            if (string.Equals(Path.GetFullPath(OldRoot).TrimEnd('\\'), Path.GetFullPath(Root).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)) return;
+            int moved = 0;
+            foreach (var sub in new[] { "modules", "data" })
+            {
+                string from = Path.Combine(OldRoot, sub);
+                if (!Directory.Exists(from)) continue;
+                foreach (var d in Directory.GetDirectories(from))
+                {
+                    string to = Path.Combine(Root, sub, Path.GetFileName(d));
+                    if (Directory.Exists(to)) continue;
+                    try { MoveDir(d, to); moved++; } catch { }
+                }
+                foreach (var f in Directory.GetFiles(from))
+                {
+                    string to = Path.Combine(Root, sub, Path.GetFileName(f));
+                    if (!File.Exists(to)) try { File.Copy(f, to); } catch { }
+                }
+            }
+            foreach (var f in new[] { "toolsuite.json", "protokoll.txt" })
+            {
+                string from = Path.Combine(OldRoot, f), to = Path.Combine(Root, f);
+                if (File.Exists(from) && !File.Exists(to)) try { File.Copy(from, to); } catch { }
+            }
+            try { Directory.Delete(OldRoot, true); } catch { }
+            if (moved > 0) pendingMigrationNote = moved + " Ordner aus %LOCALAPPDATA% in den Installationsordner verschoben";
+        }
+
+        /// <summary>Verschiebt einen Ordner, auch auf ein anderes Laufwerk.</summary>
+        public static void MoveDir(string from, string to)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(to));
+            if (string.Equals(Path.GetPathRoot(Path.GetFullPath(from)), Path.GetPathRoot(Path.GetFullPath(to)), StringComparison.OrdinalIgnoreCase))
+            {
+                Directory.Move(from, to);
+                return;
+            }
+            CopyDir(from, to);
+            Directory.Delete(from, true);
+        }
+
+        static void CopyDir(string from, string to)
+        {
+            Directory.CreateDirectory(to);
+            foreach (var f in Directory.GetFiles(from)) File.Copy(f, Path.Combine(to, Path.GetFileName(f)), true);
+            foreach (var d in Directory.GetDirectories(from)) CopyDir(d, Path.Combine(to, Path.GetFileName(d)));
+        }
+
+        public static void LogStartup()
+        {
+            Log.Write("Toolsuite", "Datenordner: " + Root + (UsingFallback ? "  (Installationsordner nicht beschreibbar – Ausweichordner)" : ""));
+            if (pendingMigrationNote != null) Log.Write("Toolsuite", pendingMigrationNote);
         }
     }
 

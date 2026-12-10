@@ -38,8 +38,19 @@ Deinstallieren: Windows-Einstellungen → Apps → „Ascandir Xeneon Toolsuite�
 
 ## Wo liegt was?
 
-| Ort | Inhalt |
+**Alles liegt in dem Ordner, den du beim Installieren wählst**, z. B. `D:\Ascandir\Xeneon Toolsuite`. Auf C: landet nichts weiter, außer drei kleinen Registry-Einträgen (Autostart, Eintrag unter „Apps“, gewählter Ordner).
+
+| Unterordner | Inhalt |
 |---|---|
+| *(Hauptordner)* | die Toolsuite, `toolsuite.json` (Einstellungen), `protokoll.txt` |
+| `modules\` | installierte Module |
+| `data\` | Einstellungen und Zwischenspeicher der Module, z. B. `data\wow-forever\karten` |
+| `downloads\` | kurzzeitig: heruntergeladene Updates |
+
+Nicht nach `C:\Program Files` installieren: Dort darf die Toolsuite ohne Adminrechte nichts speichern und würde auf `%LOCALAPPDATA%` ausweichen. Unter **Toolsuite** siehst du, welcher Ordner gerade benutzt wird.
+Daten älterer Versionen (aus `%LOCALAPPDATA%\Ascandir Xeneon Toolsuite` und `%LOCALAPPDATA%\Ascandir Xeneon Edge`) holt die Toolsuite beim ersten Start automatisch in den Installationsordner.
+
+---|---|
 | `%LOCALAPPDATA%\Programs\Ascandir Xeneon Toolsuite` | die Toolsuite |
 | `%LOCALAPPDATA%\Ascandir Xeneon Toolsuite\modules` | installierte Module |
 | `%LOCALAPPDATA%\Ascandir Xeneon Toolsuite\data` | Einstellungen der Module |
