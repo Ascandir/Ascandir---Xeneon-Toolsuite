@@ -16,6 +16,7 @@
     apiKey: "",
     daysAhead: 14,
     refreshMinutes: 1,
+    warnMinutes: 15,
     accentColor: "#7c9cff",
     bgOpacity: 88,
     showLocation: true,
@@ -63,6 +64,8 @@
     settings.apiKey = String(readSetting("apiKey", payload) || "").trim();
     settings.daysAhead = Number(readSetting("daysAhead", payload)) || 14;
     settings.refreshMinutes = Math.max(1, Number(readSetting("refreshMinutes", payload)) || 1);
+    var wm = Number(readSetting("warnMinutes", payload));
+    settings.warnMinutes = isNaN(wm) ? 15 : Math.max(0, wm);
     settings.accentColor = String(readSetting("accentColor", payload) || "#7c9cff");
     var op = Number(readSetting("bgOpacity", payload));
     settings.bgOpacity = isNaN(op) ? 88 : op;
@@ -358,7 +361,7 @@
     document.body.dataset.mode = mode;
     var base = Math.max(9, Math.min(h / 696 * 16, w / 600 * 16));
     if (mode === "tiny") base = Math.max(9, Math.min(h / 180 * 15, w / 520 * 15));
-    if (mode === "compact") base = Math.max(9, Math.min(h / 344 * 13.5, w / 840 * 13.5));
+    if (mode === "compact") base = Math.max(9, Math.min(h / 344 * 13, w / 840 * 13));
     document.documentElement.style.fontSize = (base * settings.uiScale / 100).toFixed(2) + "px";
   }
 
@@ -380,6 +383,8 @@
 
   function renderHero(ev, now) {
     var hero = $("hero");
+    hero.classList.remove("soon", "urgent");
+    document.body.classList.remove("soon");
     if (!ev && state.error && !state.events.length && state.sources.length) {
       hero.innerHTML =
         '<div class="hero-empty">' +
@@ -423,11 +428,20 @@
       if (diff < 36 * HOUR) big = "in " + (diff < DAY ? duration(diff) : Math.round(diff / HOUR) + " Std");
       else big = "in " + dayDiff(ev.start, now) + " Tagen";
       progress = diff < DAY ? Math.max(0, 1 - diff / DAY) : -1;
+      var warn = settings.warnMinutes * MIN;
+      if (warn > 0 && diff <= warn) {
+        // Vorwarnung: Karte leuchtet ruhig, Balken läuft bis zum Start voll
+        hero.classList.add("soon");
+        document.body.classList.add("soon");
+        if (diff <= MIN) { hero.classList.add("urgent"); big = "jetzt"; }
+        kicker = bellIcon() + (diff <= MIN ? "Startet jetzt" : "Gleich geht\u2019s los");
+        progress = Math.max(0, Math.min(1, 1 - diff / warn));
+      }
     }
     var when = ev.allDay ? timeRange(ev, now) : dayLabel(ev.start, now, true) + " · " + timeRange(ev, now);
     hero.style.setProperty("--ev", ev.color || "var(--accent)");
     hero.innerHTML =
-      '<div class="hero-kicker' + (running ? " live" : "") + '">' + kicker + '</div>' +
+      '<div class="hero-kicker' + (running ? " live" : "") + (hero.classList.contains("soon") ? " soon" : "") + '">' + kicker + '</div>' +
       '<div class="hero-title">' + esc(ev.title) + '</div>' +
       '<div class="hero-when">' + esc(when) + '</div>' +
       (ev.location ? '<div class="hero-loc">' + pinIcon() + '<span>' + esc(ev.location) + '</span></div>' : "") +
@@ -435,6 +449,10 @@
       '<div class="hero-big">' + esc(big) + '</div>' +
       (ev.allDay || progress < 0 ? "" : '<div class="bar"><i style="width:' + (progress * 100).toFixed(1) + '%"></i></div>') +
       '</div>';
+  }
+
+  function bellIcon() {
+    return '<svg class="bell" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>';
   }
 
   function pinIcon() {
@@ -452,7 +470,7 @@
       var running = !ev.allDay && ev.start <= now;
       var d = dayDiff(Math.max(ev.start, startOfDay(now)), now);
       var day = d === 0 ? "Heute" : d === 1 ? "Morgen" : cleanDay(fDayShort.format(new Date(ev.start))).replace(/\s\S+$/, "").replace(",", "");
-      var t = ev.allDay ? (Math.round((ev.end - ev.start) / DAY) > 1 ? timeRange(ev, now) : "Ganztags") : time(ev.start) + (ev.end > ev.start ? "–" + time(ev.end) : "");
+      var t = ev.allDay ? (Math.round((ev.end - ev.start) / DAY) > 1 ? timeRange(ev, now) : "Ganztags") : time(ev.start) + (ev.end > ev.start ? " – " + time(ev.end) : "");
       return '<div class="crow' + (running ? " running" : "") + (d === 0 ? " today" : "") + '" style="--ev:' + (ev.color || "var(--accent)") + '">' +
         '<div class="crow-when"><span class="crow-day">' + esc(day) + '</span><span class="crow-time">' + esc(t) + '</span></div>' +
         '<div class="crow-body"><div class="crow-title">' + (running ? '<span class="live-dot"></span>' : "") + esc(ev.title) + '</div>' +
@@ -461,7 +479,6 @@
   }
 
   function renderAgenda(list, hero, now) {
-    if (document.body.dataset.mode === "compact") return renderAgendaCompact(list, hero, now);
     var groups = [], map = {};
     list.forEach(function (ev) {
       if (ev === hero) return;

@@ -11,6 +11,7 @@
   <meta name="x-icue-property" content="apiKey" data-label="tr('Google API key')" data-type="textfield" data-default="''" />
   <meta name="x-icue-property" content="daysAhead" data-label="tr('Days ahead')" data-type="slider" data-default="14" data-min="1" data-max="60" data-step="1" data-unit-label="tr(' days')" />
   <meta name="x-icue-property" content="refreshMinutes" data-label="tr('Refresh every')" data-type="slider" data-default="1" data-min="1" data-max="60" data-step="1" data-unit-label="' min'" />
+  <meta name="x-icue-property" content="warnMinutes" data-label="tr('Heads-up')" data-type="slider" data-default="15" data-min="0" data-max="60" data-step="5" data-unit-label="' min'" />
   <meta name="x-icue-property" content="showLocation" data-label="tr('Show location')" data-type="switch" data-default="true" />
   <meta name="x-icue-property" content="useProxy" data-label="tr('Proxy fallback')" data-type="switch" data-default="true" />
   <meta name="x-icue-property" content="accentColor" data-label="tr('Accent color')" data-type="color" data-default="'#7c9cff'" />
@@ -18,7 +19,7 @@
   <meta name="x-icue-property" content="uiScale" data-label="tr('Text size')" data-type="slider" data-default="100" data-min="70" data-max="150" data-step="5" data-unit-label="'%'" />
   <script id="x-icue-groups" type="application/json">
 [
-  { "title": "tr('Ascandir Calendar')", "properties": ["calendarUrl", "apiKey", "daysAhead", "refreshMinutes", "showLocation", "useProxy"] },
+  { "title": "tr('Ascandir Calendar')", "properties": ["calendarUrl", "apiKey", "daysAhead", "refreshMinutes", "warnMinutes", "showLocation", "useProxy"] },
   { "title": "tr('Appearance')", "properties": ["accentColor", "bgOpacity", "uiScale"] }
 ]
   </script>
