@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>tr('YouTube Music (Ascandir)')</title>
+  <link rel="icon" href="resources/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles/main.css" />
+  <meta name="x-icue-widget-preview" content="resources/preview.png" />
+  <meta name="x-icue-property" content="accentColor" data-label="tr('Accent color')" data-type="color" data-default="'#ff3d5e'" />
+  <meta name="x-icue-property" content="bgOpacity" data-label="tr('Background opacity')" data-type="slider" data-default="92" data-min="0" data-max="100" data-step="1" data-unit-label="'%'" />
+  <meta name="x-icue-property" content="coverGlow" data-label="tr('Cover background')" data-type="switch" data-default="true" />
+  <meta name="x-icue-property" content="uiScale" data-label="tr('Text size')" data-type="slider" data-default="100" data-min="70" data-max="140" data-step="5" data-unit-label="'%'" />
+  <script id="x-icue-groups" type="application/json">
+[
+  { "title": "tr('Appearance')", "properties": ["accentColor", "bgOpacity", "coverGlow", "uiScale"] }
+]
+  </script>
+</head>
+<body data-size="m">
+  <div id="app">
+    <div id="glow"></div>
+
+    <header id="top">
+      <button id="back" class="icon-btn" aria-label="Zurück"></button>
+      <nav id="tabs"></nav>
+    </header>
+
+    <main id="views">
+      <!-- Läuft gerade -->
+      <section id="v-now" class="view">
+        <div class="now">
+          <div class="now-cover"><img id="nowImg" alt="" /><div class="cover-fallback" id="nowFallback"></div></div>
+          <div class="now-side">
+            <div class="now-meta">
+              <div id="nowTitle" class="now-title">Nichts läuft</div>
+              <div id="nowArtist" class="now-artist"></div>
+              <div id="nowAlbum" class="now-album"></div>
+            </div>
+            <div class="seek" id="seek">
+              <div class="seek-track"><div class="seek-fill" id="seekFill"></div><div class="seek-knob" id="seekKnob"></div></div>
+              <div class="seek-times"><span id="tPos">0:00</span><span id="tDur">0:00</span></div>
+            </div>
+            <div class="now-controls">
+              <button class="icon-btn small" id="bShuffle" data-cmd="shuffle" aria-label="Zufall"></button>
+              <button class="icon-btn" id="bPrev" data-cmd="previous" aria-label="Zurück"></button>
+              <button class="play-btn" id="bPlay" data-cmd="playPause" aria-label="Abspielen/Pause"></button>
+              <button class="icon-btn" id="bNext" data-cmd="next" aria-label="Weiter"></button>
+              <button class="icon-btn small" id="bRepeat" data-cmd="repeat" aria-label="Wiederholen"></button>
+            </div>
+            <div class="now-extra">
+              <button class="icon-btn small" id="bDislike" data-cmd="dislike" aria-label="Mag ich nicht"></button>
+              <button class="icon-btn small" id="bLike" data-cmd="like" aria-label="Mag ich"></button>
+              <div class="vol" id="vol"><button class="icon-btn small" id="bMute" data-cmd="mute" aria-label="Stumm"></button>
+                <div class="vol-track" id="volTrack"><div class="vol-fill" id="volFill"></div></div></div>
+            </div>
+            <div class="now-info" id="nowInfo"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Seiten zum Durchblättern (Start, Entdecken, Bibliothek, Unterseiten) -->
+      <section id="v-browse" class="view">
+        <div class="scroll-y" id="browseScroll"><div id="browse"></div></div>
+      </section>
+
+      <!-- Suche -->
+      <section id="v-search" class="view">
+        <div class="search-bar">
+          <div class="search-field" id="searchField"><span class="search-icon"></span><span id="searchText"></span><span class="caret"></span>
+            <span id="searchPh" class="ph">Titel, Künstler, Alben, Playlists …</span></div>
+          <button class="pill" id="kbToggle">Tastatur</button>
+        </div>
+        <div class="search-body">
+          <div class="scroll-y" id="searchScroll"><div id="searchResults"></div></div>
+          <div id="kb" class="kb"></div>
+        </div>
+      </section>
+
+      <!-- Warteschlange -->
+      <section id="v-queue" class="view">
+        <div class="scroll-y" id="queueScroll"><div id="queue"></div></div>
+      </section>
+    </main>
+
+    <footer id="mini">
+      <div class="mini-progress"><div id="miniFill"></div></div>
+      <div class="mini-cover" id="miniCover"><img id="miniImg" alt="" /></div>
+      <div class="mini-meta" id="miniMeta"><div id="miniTitle" class="mini-title">Nichts läuft</div><div id="miniArtist" class="mini-artist"></div></div>
+      <div class="mini-controls">
+        <button class="icon-btn" data-cmd="previous" id="mPrev" aria-label="Zurück"></button>
+        <button class="play-btn sm" data-cmd="playPause" id="mPlay" aria-label="Abspielen/Pause"></button>
+        <button class="icon-btn" data-cmd="next" id="mNext" aria-label="Weiter"></button>
+      </div>
+    </footer>
+
+    <div id="overlay" class="overlay hidden"><div class="overlay-box"><div id="ovIcon" class="ov-icon"></div><div id="ovTitle" class="ov-title"></div><div id="ovText" class="ov-text"></div><div id="ovButtons" class="ov-buttons"></div></div></div>
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <script src="scripts/app.js"></script>
+  <script>
+    icueEvents = {
+      onICUEInitialized: function () { Ytm.applySettings(); },
+      onDataUpdated: function () { Ytm.applySettings(); }
+    };
+    if (typeof iCUE_initialized !== "undefined" && iCUE_initialized) Ytm.applySettings();
+    else setTimeout(function () { if (typeof iCUE_initialized === "undefined" || !iCUE_initialized) Ytm.applySettings(); }, 300);
+  </script>
+</body>
+</html>

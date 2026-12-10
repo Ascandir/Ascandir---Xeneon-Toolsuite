@@ -1,0 +1,27 @@
+{
+  "id": "youtube-music",
+  "name": "YouTube Music",
+  "version": "1.0.0",
+  "type": "module",
+  "assembly": "YouTubeMusic.Module.dll",
+  "class": "Ascandir.YouTubeMusic.YtmModule",
+  "description": "YouTube Music auf der Xeneon Edge: ein Player im Hintergrund (mit Google-Anmeldung, damit dein Premium gilt, und einstellbarer Audioqualität) und ein Widget für die Größen S und M zum Steuern und Durchblättern von Startseite, Bibliothek, Suche und Warteschlange.",
+  "notes": "Neues Modul: YouTube Music mit Widget, Google-Anmeldung und Qualitätseinstellung.",
+  "repo": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/tree/main/modules/youtube-music",
+  "references": ["System.Windows.Forms.dll", "System.Drawing.dll", "System.Web.Extensions.dll", "System.Core.dll"],
+  "nuget": [
+    {
+      "id": "Microsoft.Web.WebView2",
+      "version": "1.0.2903.40",
+      "reference": ["lib/net462/Microsoft.Web.WebView2.Core.dll"],
+      "files": {
+        "lib/net462/Microsoft.Web.WebView2.Core.dll": "Microsoft.Web.WebView2.Core.dll",
+        "runtimes/win-x64/native/WebView2Loader.dll": "WebView2Loader.dll",
+        "runtimes/win-x86/native/WebView2Loader.dll": "x86/WebView2Loader.dll"
+      }
+    }
+  ],
+  "widget_sources": { "YouTube Music.icuewidget": "widget" },
+  "widget_preview": "widget",
+  "widgets": ["YouTube Music.icuewidget"]
+}

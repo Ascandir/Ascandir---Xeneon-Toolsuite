@@ -6,7 +6,7 @@
   if (window.__asc) return;
   if (location.hostname !== "music.youtube.com") return;
 
-  var cfg = { quality: "high" };          // high | medium | low  (von der Toolsuite gesetzt)
+  var cfg = Object.assign({ quality: "high" }, window.__ascCfg || {});   // quality: high | medium | low (von der Toolsuite gesetzt)
   var host = window.chrome && window.chrome.webview;
   function post(o) { try { host && host.postMessage(JSON.stringify(o)); } catch (e) { } }
 
@@ -342,7 +342,17 @@
       codec: codecInfo(), aq: yc("AUDIO_QUALITY") || "", url: location.pathname
     };
   }
+  // "Noch da?"-Nachfrage von YouTube verhindern: Aktivität melden und den Dialog ggf. bestätigen
+  function keepAlive() {
+    try { window._lact = Date.now(); } catch (e) { }
+    var d = document.querySelector("ytmusic-you-there-renderer");
+    if (d && d.offsetParent !== null) {
+      var b = d.querySelector("button, yt-button-renderer, #button");
+      if (b) b.click();
+    }
+  }
   function tick() {
+    keepAlive();
     applyQuality();
     var s = state();
     if (s.vid !== lastVid) { lastVid = s.vid; setTimeout(applyQuality, 1500); }

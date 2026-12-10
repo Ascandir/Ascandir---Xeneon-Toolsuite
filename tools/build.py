@@ -61,10 +61,28 @@ def build_installer(version):
 
 # ------------------------------------------------------------ Module
 
-def compile_module(meta, sources, outdir):
+def nuget_fetch(pkg):
+    """Lädt ein NuGet-Paket (feste Version) einmal nach build/nuget/<id>.<version>/ und entpackt es."""
+    import urllib.request
+    d = os.path.join(BUILD, "nuget", "%s.%s" % (pkg["id"], pkg["version"]))
+    if os.path.isdir(d) and os.listdir(d): return d
+    url = "https://www.nuget.org/api/v2/package/%s/%s" % (pkg["id"], pkg["version"])
+    os.makedirs(d, exist_ok=True)
+    nupkg = d + ".nupkg"
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(url, timeout=120) as r, open(nupkg, "wb") as f: shutil.copyfileobj(r, f)
+            break
+        except Exception as e:
+            if attempt == 3: raise SystemExit("NuGet-Paket %s %s nicht ladbar: %s" % (pkg["id"], pkg["version"], e))
+    print("NuGet %s %s (sha256 %s)" % (pkg["id"], pkg["version"], sha256(nupkg)))
+    with zipfile.ZipFile(nupkg) as z: z.extractall(d)
+    return d
+
+def compile_module(meta, sources, outdir, extra_refs=()):
     os.makedirs(outdir, exist_ok=True)
     dll = os.path.join(outdir, meta["assembly"])
-    refs = ["-r:" + os.path.join(BUILD, SUITE_EXE)] + ["-r:" + r for r in meta.get("references", [])]
+    refs = ["-r:" + os.path.join(BUILD, SUITE_EXE)] + ["-r:" + r for r in meta.get("references", [])] + ["-r:" + r for r in extra_refs]
     run(["mcs", "-sdk:4.5", "-target:library", "-optimize+", "-nowarn:618", "-out:" + dll] + refs + sources)
     return dll
 
@@ -86,8 +104,16 @@ def build_generic(d):
     """Normales Modul (src/*.cs) oder reines Widget-Paket (type "widget"). Alles in files/ kommt mit ins Paket."""
     meta = json.load(open(os.path.join(d, "module.json"), encoding="utf-8"))
     stage = os.path.join(BUILD, "modules", meta["id"]); shutil.rmtree(stage, ignore_errors=True); os.makedirs(stage)
+    # NuGet-Bibliotheken (z. B. WebView2): als Verweis zum Kompilieren und ins Paket
+    extra = []
+    for pkg in meta.get("nuget", []):
+        nd = nuget_fetch(pkg)
+        extra += [os.path.join(nd, r) for r in pkg.get("reference", [])]
+        for src, dst in pkg.get("files", {}).items():
+            target = os.path.join(stage, dst); os.makedirs(os.path.dirname(target), exist_ok=True)
+            shutil.copy(os.path.join(nd, src), target)
     if meta.get("type", "module") != "widget":
-        compile_module(meta, sorted(glob.glob(os.path.join(d, "src", "*.cs"))), stage)
+        compile_module(meta, sorted(glob.glob(os.path.join(d, "src", "*.cs"))), stage, extra)
     files = os.path.join(d, "files")
     if os.path.isdir(files): shutil.copytree(files, stage, dirs_exist_ok=True)
     # Widgets aus Quellordnern packen (.icuewidget = unkomprimiertes ZIP des Widget-Ordners)
@@ -100,6 +126,9 @@ def build_generic(d):
                 for f in sorted(fs):
                     p = os.path.join(base, f)
                     z.write(p, os.path.relpath(p, src).replace(os.sep, "/"))
+    # Widget-Ordner zusätzlich entpackt beilegen (Vorschau im Browser über den Webserver des Moduls)
+    if meta.get("widget_preview"):
+        shutil.copytree(os.path.join(d, meta["widget_preview"]), os.path.join(stage, "widget"), dirs_exist_ok=True)
     for w in meta.get("widgets", []):
         if not os.path.exists(os.path.join(stage, w)): raise SystemExit("%s: Widget-Datei fehlt in files/: %s" % (meta["id"], w))
     return meta, package_module(meta, stage)
