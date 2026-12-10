@@ -9,6 +9,7 @@ Eine App für alle Ascandir-Tools rund um die **Corsair Xeneon Edge**. Die Tools
 | **[WoW Forever](modules/wow-forever/README.md)** | Widget „WoW Forever“ für iCUE (Charakter, Taschen, Karte, Damage-Meter, Quests) mit Begleit-App und Ingame-Addon. Die Begleit-App läuft in der Toolsuite, das Addon wird automatisch aktuell gehalten. |
 | **[Edge Switcher](modules/edge-switcher/README.md)** | Schaltet die Edge automatisch auf eine iCUE-Seite oder in den Desktop-Modus, je nachdem, welches Programm läuft. Läuft keins, springt sie auf eine Standard-Seite. |
 | **Ascandir Kalender** | iCUE-Widget mit den nächsten Terminen aus deinem öffentlichen Google-Kalender, mit Countdown. Eingestellt wird es in iCUE (Kalender-URL, Zeitraum, Farben). |
+| **[Discord Sidekick](modules/discord/README.md)** | Discord auf der Edge: Server und Kanäle, wer in welchem Sprachkanal ist, Calls beitreten/verlassen, Chats mitlesen, Benachrichtigungen, Lautstärke pro Person, Stumm/Taub. Braucht die Discord-Desktop-App und eine eigene Discord-Anwendung, die Einrichtung im Modul führt Schritt für Schritt. |
 
 Alle Quellen liegen hier im Repo unter `modules/`.
 
