@@ -1,14 +1,17 @@
 """Baut die Ascandir Xeneon Toolsuite samt Modulen und den Update-Feed.
 
   python3 tools/build.py              baut nach build/ und dist/
-  python3 tools/build.py --publish    zusätzlich: fehlende GitHub-Releases anlegen und modules.json schreiben
+  python3 tools/build.py --publish    zusätzlich: neue Versionen nach packages/ legen und modules.json schreiben
+  python3 tools/build.py --publish --releases   statt packages/ GitHub-Releases verwenden (braucht gh mit Release-Rechten)
 
 Benötigt: mono-mcs (mcs), nsis (makensis), Python 3 mit Pillow, für --publish die GitHub-CLI (gh).
 Das WoW-Modul braucht eine Kopie des Repos Ascandir---WoW-Forever---Xeneon-Edge-Addon
 (Pfad per --wow oder Umgebungsvariable WOW_REPO, sonst wird neben diesem Repo gesucht).
 
 Jedes Modul liegt unter modules/<id>/ mit module.json (Name, Version, Beschreibung, Klasse …) und src/*.cs.
-Releases: ein GitHub-Release pro Modulversion (Tag <id>-v<version>) und eins pro Toolsuite-Version (Tag toolsuite-v<version>).
+Ablage: Standard ist packages/ im Repo (je Modul nur die neueste Version, Toolsuite-Installer zusätzlich unter festem Namen).
+Mit --releases: ein GitHub-Release pro Modulversion (Tag <id>-v<version>) und eins pro Toolsuite-Version (Tag toolsuite-v<version>).
+Bestehende Versionen werden nie neu hochgeladen (ihre Prüfsumme bleibt so gültig).
 modules.json im Hauptzweig ist der Katalog, den die Toolsuite abfragt."""
 import argparse, hashlib, json, os, re, shutil, subprocess, sys, zipfile, glob
 
@@ -147,10 +150,27 @@ def publish(tag, title, notes, asset, latest):
     run(cmd)
     print("  Release angelegt:", tag)
 
+RAW = "https://raw.githubusercontent.com/%s/main/packages/" % REPO
+PKG = os.path.join(ROOT, "packages")
+
+def store(asset, tag, title, notes, latest, use_releases, keep_prefix=None):
+    """Legt eine neue Version ab und liefert ihre Download-URL."""
+    name = os.path.basename(asset)
+    if use_releases:
+        publish(tag, title, notes, asset, latest)
+        return release_url(tag, name)
+    os.makedirs(PKG, exist_ok=True)
+    if keep_prefix:
+        for old in glob.glob(os.path.join(PKG, keep_prefix + "*")): os.remove(old)
+    shutil.copy(asset, os.path.join(PKG, name))
+    print("  abgelegt: packages/" + name)
+    return RAW + name
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--wow", help="Pfad zum WoW-Forever-Repo")
     ap.add_argument("--publish", action="store_true")
+    ap.add_argument("--releases", action="store_true", help="GitHub-Releases statt packages/ verwenden")
     a = ap.parse_args()
 
     shutil.rmtree(DIST, ignore_errors=True)
@@ -162,36 +182,51 @@ def main():
         if not os.path.exists(os.path.join(d, "module.json")): continue
         mods.append(build_wow(find_wow_repo(a.wow)) if os.path.basename(d) == "wow-forever" else build_generic(d))
 
-    catalog = {"suite": {"version": version, "url": release_url("toolsuite-v" + version, os.path.basename(setup)),
-                         "sha256": sha256(setup), "notes": ""}, "modules": []}
-    for meta, z in mods:
-        tag = "%s-v%s" % (meta["id"], meta["version"])
-        catalog["modules"].append({
-            "id": meta["id"], "name": meta["name"], "version": meta["version"], "type": meta.get("type", "module"),
-            "description": meta.get("description", ""), "notes": meta.get("notes", ""), "repo": meta.get("repo", ""),
-            "url": release_url(tag, os.path.basename(z)), "sha256": sha256(z), "size": os.path.getsize(z)})
+    def entry(meta, z, url):
+        return {"id": meta["id"], "name": meta["name"], "version": meta["version"], "type": meta.get("type", "module"),
+                "description": meta.get("description", ""), "notes": meta.get("notes", ""), "repo": meta.get("repo", ""),
+                "url": url, "sha256": sha256(z), "size": os.path.getsize(z)}
 
-    if a.publish:
-        # vorhandene Releases nie überschreiben: dann muss die Prüfsumme aus dem alten Katalog stammen
-        old = {}
-        try:
-            oc = json.load(open(os.path.join(ROOT, "modules.json"), encoding="utf-8"))
-            old = {m["id"]: m for m in oc.get("modules", [])}; old["__suite"] = oc.get("suite", {})
-        except Exception: pass
-        stag = "toolsuite-v" + version
-        if release_exists(stag) and old.get("__suite", {}).get("version") == version:
-            catalog["suite"] = old["__suite"]
-        publish(stag, "Xeneon Toolsuite " + version, "Installer der Ascandir Xeneon Toolsuite " + version, setup, True)
-        for i, (meta, z) in enumerate(mods):
-            tag = "%s-v%s" % (meta["id"], meta["version"])
-            o = old.get(meta["id"])
-            if release_exists(tag) and o and o.get("version") == meta["version"]:
-                catalog["modules"][i] = o
-            publish(tag, "%s %s" % (meta["name"], meta["version"]), meta.get("notes", ""), z, False)
-        json.dump(catalog, open(os.path.join(ROOT, "modules.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
-        print("modules.json geschrieben – jetzt committen und pushen.")
+    if not a.publish:
+        cat = {"suite": {"version": version, "url": "", "sha256": sha256(setup), "notes": ""},
+               "modules": [entry(m, z, "") for m, z in mods]}
+        json.dump(cat, open(os.path.join(DIST, "modules.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+        return
+
+    old = {}
+    try:
+        oc = json.load(open(os.path.join(ROOT, "modules.json"), encoding="utf-8"))
+        old = {m["id"]: m for m in oc.get("modules", [])}
+        old["__suite"] = oc.get("suite", {})
+    except Exception:
+        pass
+
+    cat = {"suite": None, "modules": []}
+    o = old.get("__suite", {})
+    if o.get("version") == version and o.get("url"):
+        cat["suite"] = o
+        print("  Toolsuite %s unverändert" % version)
     else:
-        json.dump(catalog, open(os.path.join(DIST, "modules.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+        vsetup = os.path.join(DIST, "AscandirXeneonToolsuite-Setup-%s.exe" % version)
+        shutil.copy(setup, vsetup)
+        url = store(vsetup if not a.releases else setup, "toolsuite-v" + version, "Xeneon Toolsuite " + version,
+                    "Installer der Ascandir Xeneon Toolsuite " + version, True, a.releases, "AscandirXeneonToolsuite-Setup")
+        if not a.releases: shutil.copy(setup, os.path.join(PKG, "AscandirXeneonToolsuite-Setup.exe"))  # fester Name für den README-Link
+        cat["suite"] = {"version": version, "url": url, "sha256": sha256(setup), "notes": ""}
+
+    for meta, z in mods:
+        o = old.get(meta["id"])
+        if o and o.get("version") == meta["version"] and o.get("url"):
+            o.update({k: meta.get(k, o.get(k, "")) for k in ("name", "description", "notes", "repo")})
+            cat["modules"].append(o)
+            print("  %s %s unverändert" % (meta["id"], meta["version"]))
+            continue
+        url = store(z, "%s-v%s" % (meta["id"], meta["version"]), "%s %s" % (meta["name"], meta["version"]),
+                    meta.get("notes", ""), False, a.releases, meta["id"] + "-")
+        cat["modules"].append(entry(meta, z, url))
+
+    json.dump(cat, open(os.path.join(ROOT, "modules.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    print("modules.json geschrieben – jetzt committen und pushen.")
 
 if __name__ == "__main__":
     main()

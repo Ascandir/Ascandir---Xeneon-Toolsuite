@@ -1,0 +1,34 @@
+{
+  "suite": {
+    "version": "1.0.0",
+    "url": "https://raw.githubusercontent.com/Ascandir/Ascandir---Xeneon-Toolsuite/main/packages/AscandirXeneonToolsuite-Setup-1.0.0.exe",
+    "sha256": "13b98544ee5814a0db21f9301ca906ed85c62df4bed5fe48087e4385665b72b8",
+    "notes": ""
+  },
+  "modules": [
+    {
+      "id": "edge-switcher",
+      "name": "Edge Switcher",
+      "version": "1.1.0",
+      "type": "module",
+      "description": "Schaltet die Xeneon Edge automatisch auf eine iCUE-Seite oder in den Desktop-Modus, je nachdem welches Programm läuft. Mit Standard-Seite, wenn keins läuft.",
+      "notes": "Jetzt als Modul der Toolsuite. Übernimmt die Regeln der Einzel-App.",
+      "repo": "",
+      "url": "https://raw.githubusercontent.com/Ascandir/Ascandir---Xeneon-Toolsuite/main/packages/edge-switcher-1.1.0.zip",
+      "sha256": "f83a40ff13d10bc08921c5f2b5978b897ac75cf9379528eee41e1a9ad2d64ad7",
+      "size": 23642
+    },
+    {
+      "id": "wow-forever",
+      "name": "WoW Forever",
+      "version": "3.7.1",
+      "type": "module",
+      "description": "Widget „WoW Forever“ (Charakter, Taschen, Karte, Damage-Meter, Quests) samt Begleit-App und Ingame-Addon. Die Begleit-App läuft jetzt in der Toolsuite.",
+      "notes": "Begleit-App jetzt in der Toolsuite (kein eigenes Tray-Symbol mehr). Addon wird automatisch aktuell gehalten.",
+      "repo": "https://github.com/Ascandir/Ascandir---WoW-Forever---Xeneon-Edge-Addon",
+      "url": "https://raw.githubusercontent.com/Ascandir/Ascandir---Xeneon-Toolsuite/main/packages/wow-forever-3.7.1.zip",
+      "sha256": "1dbf21fa3c2ea47444cc985d669c785d8e146f1793312c6c03bad76d9feabf7d",
+      "size": 127553
+    }
+  ]
+}
