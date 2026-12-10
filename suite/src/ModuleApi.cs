@@ -57,4 +57,10 @@ namespace Ascandir.Toolsuite
         /// <summary>Öffnet alle .icuewidget-Dateien des Moduls, damit iCUE sie importiert.</summary>
         void ImportWidgets();
     }
+
+    /// <summary>Optional: Modul meldet ein Problem (Punkt wird gelb), z. B. „Ordner nicht gefunden“.</summary>
+    public interface IModuleHealth
+    {
+        bool HasProblem { get; }
+    }
 }

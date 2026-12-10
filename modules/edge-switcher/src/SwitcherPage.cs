@@ -39,7 +39,7 @@ namespace EdgeSwitcher
             this.cfg = cfg;
             this.sw = sw;
 
-            var tabs = new TabControl { Dock = DockStyle.Fill, Padding = new Point(14, 5) };
+            var tabs = new ThemedTabControl { Dock = DockStyle.Fill };
             tabs.TabPages.Add(BuildRulesPage());
             tabs.TabPages.Add(BuildSettingsPage());
             tabs.TabPages.Add(BuildLogPage());
@@ -48,8 +48,8 @@ namespace EdgeSwitcher
             status.Height = 28;
             status.TextAlign = ContentAlignment.MiddleLeft;
             status.Padding = new Padding(8, 0, 0, 0);
-            status.BackColor = Color.FromArgb(32, 34, 40);
-            status.ForeColor = Color.FromArgb(230, 230, 235);
+            status.BackColor = Theme.Side;
+            status.ForeColor = Theme.SideText;
 
             Controls.Add(tabs);
             Controls.Add(status);
@@ -367,7 +367,7 @@ namespace EdgeSwitcher
 
         static void AddNote(TableLayoutPanel t, string text)
         {
-            var note = new Label { AutoSize = true, MaximumSize = new Size(700, 0), ForeColor = SystemColors.GrayText, Margin = new Padding(0, 6, 0, 0), Text = text };
+            var note = new Label { AutoSize = true, MaximumSize = new Size(700, 0), ForeColor = Theme.Dim, Margin = new Padding(0, 6, 0, 0), Text = text };
             t.Controls.Add(note, 0, t.RowCount);
             t.SetColumnSpan(note, 3);
             t.RowCount++;
@@ -458,7 +458,7 @@ namespace EdgeSwitcher
             log.ScrollBars = ScrollBars.Vertical;
             log.Dock = DockStyle.Fill;
             log.Font = new Font("Consolas", 9f);
-            log.BackColor = SystemColors.Window;
+            log.BorderStyle = BorderStyle.FixedSingle;
             page.Controls.Add(log);
             return page;
         }

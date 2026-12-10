@@ -5,6 +5,7 @@ using System.Drawing;
 using System.IO;
 using System.Text;
 using System.Windows.Forms;
+using Ascandir.Toolsuite;
 
 namespace EdgeSwitcher
 {
@@ -174,6 +175,7 @@ namespace EdgeSwitcher
             Controls.Add(bottom);
 
             Shown += (s, e) => { Reload(); search.Focus(); };
+            Theme.Apply(this);
         }
 
         void Reload()
@@ -183,7 +185,7 @@ namespace EdgeSwitcher
             {
                 // Fenstertitel pro Prozess sammeln
                 var titles = new Dictionary<uint, string>();
-                Native.EnumWindows((h, l) =>
+                try { Native.EnumWindows((h, l) =>
                 {
                     if (!Native.IsWindowVisible(h)) return true;
                     int len = Native.GetWindowTextLength(h);
@@ -194,7 +196,7 @@ namespace EdgeSwitcher
                     Native.GetWindowThreadProcessId(h, out pid);
                     if (!titles.ContainsKey(pid)) titles[pid] = sb.ToString();
                     return true;
-                }, IntPtr.Zero);
+                }, IntPtr.Zero); } catch { }
 
                 var byExe = new Dictionary<string, Entry>(StringComparer.OrdinalIgnoreCase);
                 int self = Process.GetCurrentProcess().Id;
@@ -369,7 +371,7 @@ namespace EdgeSwitcher
             var hint = new Label
             {
                 Text = "Tipp: Nur der Dateiname zählt (z. B. Wow.exe). Groß/Kleinschreibung ist egal.",
-                AutoSize = true, ForeColor = SystemColors.GrayText, Margin = new Padding(0, 8, 0, 8)
+                AutoSize = true, ForeColor = Theme.Dim, Margin = new Padding(0, 8, 0, 8)
             };
             t.Controls.Add(hint, 0, 2);
             t.SetColumnSpan(hint, 2);
@@ -389,6 +391,7 @@ namespace EdgeSwitcher
             t.SetColumnSpan(btns, 2);
 
             Controls.Add(t);
+            Theme.Apply(this);
             AcceptButton = ok;
             CancelButton = cancel;
 

@@ -18,7 +18,8 @@ Alle Quellen liegen hier im Repo unter `modules/`.
    Windows warnt eventuell, weil die Datei nicht signiert ist: **Weitere Informationen → Trotzdem ausführen**.
 2. Die Toolsuite öffnet sich bei **Module & Updates**. Dort auf **Installieren** klicken, und zwar bei jedem Modul, das du willst.
    Module mit Widget öffnen danach den Import in iCUE.
-3. Fertig. Die Toolsuite startet mit Windows und läuft im Infobereich. Mit einem Doppelklick aufs Symbol öffnest du sie, ein Rechtsklick zeigt Status und Schnellzugriffe für jedes Modul.
+3. Fertig. Die Toolsuite startet mit Windows und läuft im Infobereich.
+   Standard ist ein **Dark Mode**. Unter **Toolsuite → Design** kannst du auf **Hell** oder **Wie Windows** umstellen, das greift sofort. Mit einem Doppelklick aufs Symbol öffnest du sie, ein Rechtsklick zeigt Status und Schnellzugriffe für jedes Modul.
 
 Adminrechte sind nicht nötig. Die Toolsuite nutzt das in Windows eingebaute .NET Framework 4.8.
 
@@ -84,7 +85,8 @@ Beim WoW-Modul wird die Begleit-App aus `modules/wow-forever/companion/src` übe
      "description": "…", "notes": "Was ist neu", "repo": "https://github.com/…",
      "references": ["System.Windows.Forms.dll", "System.Drawing.dll"], "widgets": [] }
    ```
-2. In `src/` eine Klasse schreiben, die `Ascandir.Toolsuite.IXeneonModule` umsetzt (`suite/src/ModuleApi.cs`): `Init`, `Start`, `Stop`, `CreateSettingsPage` (ein beliebiges WinForms-Control), `Status` und `CreateTrayItems`. Letzteres wird bei jedem Öffnen des Menüs aufgerufen und muss neue Einträge liefern.
+2. In `src/` eine Klasse schreiben, die `Ascandir.Toolsuite.IXeneonModule` umsetzt (optional zusätzlich `IModuleHealth`, dann wird der Status-Punkt bei Problemen gelb) (`suite/src/ModuleApi.cs`): `Init`, `Start`, `Stop`, `CreateSettingsPage` (ein beliebiges WinForms-Control), `Status` und `CreateTrayItems`. Letzteres wird bei jedem Öffnen des Menüs aufgerufen und muss neue Einträge liefern.
+   Farben: Seiten im Hauptfenster werden automatisch an Dunkel/Hell angepasst. Eigene Fenster (Dialoge) rufen am Ende des Konstruktors `Theme.Apply(this)` auf, für Reiter `ThemedTabControl` statt `TabControl` verwenden, und für Textfarben `Theme.Text` bzw. `Theme.Dim` statt fester Farben. Braucht ein Modul eine neue Toolsuite-Funktion, `"requires": "1.3.0"` in `module.json` setzen, dann bietet eine ältere Toolsuite zuerst ihr eigenes Update an.
 3. **Reines iCUE-Widget**: `"type": "widget"`, kein `src/`. Entweder den Widget-Quellordner unter `"widget_sources"` eintragen (wie bei `modules/kalender`, mit `"version": "from-widget"` übernimmt das Modul die Version aus dem Widget-`manifest.json`), oder eine fertige `.icuewidget` nach `files/` legen. In beiden Fällen den Dateinamen unter `"widgets"` eintragen.
 4. Version erhöhen und auf `main` pushen. Der Release-Ablauf veröffentlicht nur Module mit neuer Version, die anderen bleiben unverändert. Beim WoW-Modul ist die Version die des Addons (`.toc`).
 

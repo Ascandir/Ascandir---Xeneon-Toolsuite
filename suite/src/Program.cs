@@ -14,9 +14,9 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Ascandir Xeneon Toolsuite")]
 [assembly: AssemblyCompany("Ascandir")]
 [assembly: AssemblyCopyright("Ascandir")]
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: AssemblyFileVersion("1.2.0.0")]
-[assembly: AssemblyInformationalVersion("1.2.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyFileVersion("1.3.0.0")]
+[assembly: AssemblyInformationalVersion("1.3.0")]
 
 namespace Ascandir.Toolsuite
 {
@@ -88,6 +88,8 @@ namespace Ascandir.Toolsuite
                 try { Autostart = true; } catch { }
             }
 
+            Theme.Set(settings.Theme);
+            ToolStripManager.Renderer = Theme.MenuRenderer();
             form = new MainForm(mgr);
             var h = form.Handle; // für BeginInvoke auch ohne sichtbares Fenster
             mgr.UiInvoker = form;
@@ -132,6 +134,7 @@ namespace Ascandir.Toolsuite
                 {
                     foreach (var rm in ups)
                     {
+                        if (rm.NeedsNewerSuite) continue;
                         try { mgr.Install(rm, null, false); }
                         catch (Exception e) { Log.Write("Toolsuite", "Auto-Update " + rm.Name + ": " + e.Message); }
                     }
@@ -158,7 +161,7 @@ namespace Ascandir.Toolsuite
             tray = new NotifyIcon();
             try { tray.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { tray.Icon = SystemIcons.Application; }
             tray.Text = "Xeneon Toolsuite";
-            var menu = new ContextMenuStrip();
+            var menu = new ContextMenuStrip { Renderer = Theme.MenuRenderer(), Font = Theme.Ui };
             menu.Opening += (s, e) => FillMenu(menu);
             FillMenu(menu);
             tray.ContextMenuStrip = menu;

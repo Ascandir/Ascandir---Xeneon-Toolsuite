@@ -134,6 +134,7 @@ namespace Ascandir.Toolsuite
         public bool CheckUpdates = true;
         public bool AutoInstallUpdates = false;
         public bool FirstRunDone;
+        public string Theme = Ascandir.Toolsuite.Theme.Dark;
 
         public static SuiteSettings Load()
         {
@@ -147,6 +148,7 @@ namespace Ascandir.Toolsuite
                 if (d.TryGetValue("checkUpdates", out v) && v is bool) s.CheckUpdates = (bool)v;
                 if (d.TryGetValue("autoInstallUpdates", out v) && v is bool) s.AutoInstallUpdates = (bool)v;
                 if (d.TryGetValue("firstRunDone", out v) && v is bool) s.FirstRunDone = (bool)v;
+                if (d.TryGetValue("theme", out v) && v is string) s.Theme = (string)v;
                 if (d.TryGetValue("enabled", out v) && v is Dictionary<string, object>)
                     foreach (var kv in (Dictionary<string, object>)v) if (kv.Value is bool) s.Enabled[kv.Key] = (bool)kv.Value;
             }
@@ -161,7 +163,7 @@ namespace Ascandir.Toolsuite
                 var d = new Dictionary<string, object>
                 {
                     { "checkUpdates", CheckUpdates }, { "autoInstallUpdates", AutoInstallUpdates },
-                    { "firstRunDone", FirstRunDone }, { "enabled", Enabled }
+                    { "firstRunDone", FirstRunDone }, { "theme", Theme }, { "enabled", Enabled }
                 };
                 File.WriteAllText(Paths.SettingsFile, Json.Write(d), new UTF8Encoding(false));
             }
@@ -309,6 +311,12 @@ namespace Ascandir.Toolsuite
         void Load(InstalledModule m)
         {
             if (m.IsWidgetOnly) return;
+            if (!string.IsNullOrEmpty(m.Manifest.Requires) && Versions.IsNewer(Program.Version, m.Manifest.Requires))
+            {
+                m.Error = "Benötigt Toolsuite " + m.Manifest.Requires + " – bitte erst die Toolsuite aktualisieren.";
+                Log.Write(m.Name, m.Error);
+                return;
+            }
             try
             {
                 var asm = Assembly.LoadFrom(Path.Combine(m.ModuleDir, m.Manifest.Assembly));
@@ -388,6 +396,7 @@ namespace Ascandir.Toolsuite
         /// <summary>Lädt ein Modul herunter und installiert es. Läuft im Hintergrund-Thread.</summary>
         public void Install(RemoteModule rm, Action<int> progress, bool importWidgets)
         {
+            if (rm.NeedsNewerSuite) throw new Exception(rm.Name + " " + rm.Version + " benötigt Toolsuite " + rm.Requires + ". Bitte erst die Toolsuite aktualisieren.");
             string zip = Path.Combine(Paths.Downloads, rm.Id + "-" + rm.Version + ".zip");
             Log.Write("Toolsuite", "Lade " + rm.Name + " " + rm.Version + " …");
             Net.Download(rm.Url, zip, rm.Sha256, progress);

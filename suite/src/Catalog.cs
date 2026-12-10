@@ -41,7 +41,9 @@ namespace Ascandir.Toolsuite
     /// <summary>Eintrag im Online-Katalog.</summary>
     public class RemoteModule
     {
-        public string Id, Name, Description, Version, Type, Url, Sha256, Notes, Repo;
+        public string Id, Name, Description, Version, Type, Url, Sha256, Notes, Repo, Requires;
+        /// <summary>true, wenn diese Toolsuite für das Modul zu alt ist.</summary>
+        public bool NeedsNewerSuite { get { return !string.IsNullOrEmpty(Requires) && Versions.IsNewer(Program.Version, Requires); } }
         public long Size;
     }
 
@@ -82,7 +84,7 @@ namespace Ascandir.Toolsuite
                     {
                         Id = Json.Str(md, "id"), Name = Json.Str(md, "name"), Description = Json.Str(md, "description"),
                         Version = Json.Str(md, "version"), Type = Json.Str(md, "type", "module"), Url = Json.Str(md, "url"),
-                        Sha256 = Json.Str(md, "sha256"), Notes = Json.Str(md, "notes"), Repo = Json.Str(md, "repo"),
+                        Sha256 = Json.Str(md, "sha256"), Notes = Json.Str(md, "notes"), Repo = Json.Str(md, "repo"), Requires = Json.Str(md, "requires"),
                         Size = Json.Long(md, "size")
                     });
                 }
@@ -94,7 +96,7 @@ namespace Ascandir.Toolsuite
     /// <summary>module.json eines installierten Moduls.</summary>
     public class ModuleManifest
     {
-        public string Id, Name, Description, Version, Type, Assembly, Class;
+        public string Id, Name, Description, Version, Type, Assembly, Class, Requires;
         public List<string> Widgets = new List<string>();
         public string Dir;
 
@@ -108,7 +110,7 @@ namespace Ascandir.Toolsuite
             {
                 Id = Json.Str(d, "id"), Name = Json.Str(d, "name"), Description = Json.Str(d, "description"),
                 Version = Json.Str(d, "version"), Type = Json.Str(d, "type", "module"),
-                Assembly = Json.Str(d, "assembly"), Class = Json.Str(d, "class"),
+                Assembly = Json.Str(d, "assembly"), Class = Json.Str(d, "class"), Requires = Json.Str(d, "requires"),
                 Widgets = Json.List(d, "widgets"), Dir = dir
             };
         }

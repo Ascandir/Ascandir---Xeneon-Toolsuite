@@ -9,25 +9,7 @@ using System.Windows.Forms;
 
 namespace Ascandir.Toolsuite
 {
-    public static class Theme
-    {
-        public static readonly Color Side = Color.FromArgb(22, 24, 30);
-        public static readonly Color SideHover = Color.FromArgb(36, 39, 48);
-        public static readonly Color SideSel = Color.FromArgb(48, 52, 64);
-        public static readonly Color Accent = Color.FromArgb(255, 200, 40);
-        public static readonly Color TextLight = Color.FromArgb(232, 232, 238);
-        public static readonly Color TextDim = Color.FromArgb(150, 154, 166);
-        public static readonly Color Ok = Color.FromArgb(80, 200, 120);
-        public static readonly Color Warn = Color.FromArgb(240, 170, 40);
-        public static readonly Color Bad = Color.FromArgb(230, 80, 80);
-        public static readonly Color Off = Color.FromArgb(110, 114, 126);
-        public static Font Ui = new Font("Segoe UI", 9.5f);
-        public static Font UiBold = new Font("Segoe UI Semibold", 9.5f);
-        public static Font Title = new Font("Segoe UI Semibold", 15f);
-        public static Font CardTitle = new Font("Segoe UI Semibold", 12f);
-    }
-
-    public class MainForm : Form
+    public class MainForm : Form, IThemeAware
     {
         readonly ModuleManager mgr;
         readonly ListBox nav = new ListBox();
@@ -70,14 +52,14 @@ namespace Ascandir.Toolsuite
             };
             ver = new Label
             {
-                Dock = DockStyle.Bottom, Height = 30, Text = "Ascandir · Version " + Program.Version, ForeColor = Theme.TextDim,
+                Dock = DockStyle.Bottom, Height = 30, Text = "Ascandir · Version " + Program.Version, ForeColor = Theme.SideDim,
                 TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(18, 0, 0, 0)
             };
             ver.Click += (s, e) => { if (mgr.SuiteUpdateAvailable) Program.UpdateSuite(true); };
             nav.Dock = DockStyle.Fill;
             nav.BorderStyle = BorderStyle.None;
             nav.BackColor = Theme.Side;
-            nav.ForeColor = Theme.TextLight;
+            nav.ForeColor = Theme.SideText;
             nav.DrawMode = DrawMode.OwnerDrawFixed;
             nav.ItemHeight = 44;
             nav.IntegralHeight = false;
@@ -99,7 +81,7 @@ namespace Ascandir.Toolsuite
 
             banner.Dock = DockStyle.Top;
             banner.Height = 44;
-            banner.BackColor = Color.FromArgb(255, 244, 205);
+            banner.BackColor = Theme.BannerBg;
             banner.Visible = false;
             bannerText.Dock = DockStyle.Fill;
             bannerText.TextAlign = ContentAlignment.MiddleLeft;
@@ -127,6 +109,17 @@ namespace Ascandir.Toolsuite
             refresh.Interval = 2000;
             refresh.Tick += (s, e) => { if (Visible) { nav.Invalidate(); overview.RefreshStatus(); } };
             refresh.Start();
+
+            Theme.Apply(this);
+            Theme.Changed += () => mgr.RunOnUi(() => { Theme.Apply(this); Theme.Apply(overview); Theme.Apply(suitePage); foreach (var m in mgr.Modules) if (m.Instance != null && m.Page != null) Theme.Apply(m.Page); Invalidate(true); });
+        }
+
+        public void ApplyTheme()
+        {
+            banner.BackColor = Theme.BannerBg;
+            bannerText.ForeColor = Theme.BannerText;
+            header.ForeColor = Theme.Text;
+            content.BackColor = Theme.Bg;
         }
 
         string navSig;
@@ -183,7 +176,7 @@ namespace Ascandir.Toolsuite
                 }
             }
             var tr = new Rectangle(x, e.Bounds.Y, e.Bounds.Width - x - 44, e.Bounds.Height);
-            TextRenderer.DrawText(e.Graphics, it.Text, sel ? Theme.UiBold : Theme.Ui, tr, Theme.TextLight,
+            TextRenderer.DrawText(e.Graphics, it.Text, sel ? Theme.UiBold : Theme.Ui, tr, Theme.SideText,
                 TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
         }
 
@@ -192,7 +185,10 @@ namespace Ascandir.Toolsuite
             if (m.RestartNeeded) return Theme.Warn;
             if (m.Error != null) return Theme.Bad;
             if (m.IsWidgetOnly) return Theme.Accent;
-            return m.Running ? Theme.Ok : Theme.Off;
+            if (!m.Running) return Theme.Off;
+            var h = m.Instance as IModuleHealth;
+            try { if (h != null && h.HasProblem) return Theme.Warn; } catch { }
+            return Theme.Ok;
         }
 
         void ShowSelected()
@@ -224,7 +220,7 @@ namespace Ascandir.Toolsuite
         {
             bool up = mgr.SuiteUpdateAvailable;
             ver.Text = up ? "⬆  Update auf " + mgr.Catalog.SuiteVersion + " – hier klicken" : "Ascandir · Version " + Program.Version;
-            ver.ForeColor = up ? Theme.Accent : Theme.TextDim;
+            ver.ForeColor = up ? Theme.Accent : Theme.SideDim;
             ver.Cursor = up ? Cursors.Hand : Cursors.Default;
             ver.Font = up ? Theme.UiBold : Theme.Ui;
         }
@@ -295,7 +291,7 @@ namespace Ascandir.Toolsuite
                 top.Controls.Add(imp);
             }
 
-            var line = new Panel { Dock = DockStyle.Top, Height = 1, BackColor = Color.FromArgb(220, 220, 226) };
+            var line = new Panel { Dock = DockStyle.Top, Height = 1, BackColor = Theme.Border };
             host.Dock = DockStyle.Fill;
             host.Padding = new Padding(0, 12, 0, 0);
 
@@ -327,10 +323,9 @@ namespace Ascandir.Toolsuite
         void Update1()
         {
             status.Text = "●  " + m.StatusText + "      Version " + (m.PendingVersion != null ? m.Version + " → " + m.PendingVersion : m.Version);
-            status.ForeColor = MainForm.StatusColor(m) == Theme.Off ? SystemColors.GrayText : Darker(MainForm.StatusColor(m));
+            status.ForeColor = Theme.StatusText(MainForm.StatusColor(m));
         }
 
-        static Color Darker(Color c) { return Color.FromArgb(c.R * 7 / 10, c.G * 7 / 10, c.B * 7 / 10); }
 
         /// <summary>Die Modul-Seite wird wiederverwendet – vor dem Verwerfen des Rahmens herauslösen.</summary>
         public void Detach()
@@ -363,7 +358,7 @@ namespace Ascandir.Toolsuite
             updateAll.Click += (s, e) => UpdateAll();
             info.AutoSize = true;
             info.Margin = new Padding(12, 8, 0, 0);
-            info.ForeColor = SystemColors.GrayText;
+            info.ForeColor = Theme.Dim;
             top.Controls.Add(check);
             top.Controls.Add(updateAll);
             top.Controls.Add(info);
@@ -395,6 +390,7 @@ namespace Ascandir.Toolsuite
         {
             foreach (var rm in mgr.AvailableUpdates())
             {
+                if (rm.NeedsNewerSuite) continue;
                 Card c;
                 if (byId.TryGetValue(rm.Id, out c)) c.Install(rm, false);
             }
@@ -440,7 +436,7 @@ namespace Ascandir.Toolsuite
         public void RefreshStatus() { foreach (var c in byId.Values) c.RefreshStatusOnly(); }
 
         /// <summary>Eine Modul-Karte.</summary>
-        class Card : Panel
+        class Card : Panel, IThemeAware
         {
             readonly ModuleManager mgr;
             readonly string id;
@@ -460,12 +456,17 @@ namespace Ascandir.Toolsuite
                 this.checkNow = checkNow;
                 Height = 132;
                 Margin = new Padding(0, 0, 0, 12);
-                BackColor = Color.White;
+                BackColor = Theme.Surface;
                 Padding = new Padding(16, 12, 16, 12);
-                Paint += (s, e) => { using (var p = new Pen(Color.FromArgb(214, 216, 224))) e.Graphics.DrawRectangle(p, 0, 0, Width - 1, Height - 1); };
+                DoubleBuffered = true;
+                Paint += (s, e) =>
+                {
+                    e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                    using (var path = Theme.Rounded(new Rectangle(0, 0, Width - 1, Height - 1), 8)) using (var p = new Pen(Theme.Border)) e.Graphics.DrawPath(p, path);
+                };
 
                 title.Font = Theme.CardTitle; title.AutoSize = true; title.Location = new Point(16, 10);
-                meta.AutoSize = true; meta.ForeColor = SystemColors.GrayText; meta.Location = new Point(18, 38);
+                meta.AutoSize = true; meta.ForeColor = Theme.Dim; meta.Location = new Point(18, 38);
                 desc.Location = new Point(18, 60); desc.Height = 36; desc.Anchor = AnchorStyles.Left | AnchorStyles.Top | AnchorStyles.Right;
                 status.AutoSize = true; status.Location = new Point(18, 102);
                 buttons.FlowDirection = FlowDirection.RightToLeft; buttons.WrapContents = false; buttons.AutoSize = true;
@@ -474,6 +475,14 @@ namespace Ascandir.Toolsuite
                 Controls.AddRange(new Control[] { title, meta, desc, status, buttons, bar });
                 desc.BringToFront();
                 Resize += (s, e) => Layout1();
+            }
+
+            public void ApplyTheme()
+            {
+                BackColor = Theme.Surface;
+                meta.ForeColor = Theme.Dim;
+                RefreshStatusOnly();
+                Invalidate();
             }
 
             void Layout1()
@@ -496,9 +505,9 @@ namespace Ascandir.Toolsuite
                     meta.Text = "Programm   ·   installiert " + Program.Version + (up ? "   ·   verfügbar " + mgr.Catalog.SuiteVersion : "");
                     desc.Text = up && !string.IsNullOrEmpty(mgr.Catalog.SuiteNotes) ? "Neu: " + mgr.Catalog.SuiteNotes
                         : "Die Toolsuite selbst. Sie aktualisiert sich hier mit einem Klick: Sie lädt die neue Version, beendet sich kurz und startet von selbst neu.";
-                    if (up) { status.Text = "●  Update verfügbar"; status.ForeColor = Color.FromArgb(170, 110, 0); }
-                    else if (mgr.Catalog != null) { status.Text = "●  Aktuell"; status.ForeColor = Color.FromArgb(40, 140, 80); }
-                    else { status.Text = mgr.CatalogError != null ? "Update-Server nicht erreichbar" : "Noch nicht nach Updates gesucht"; status.ForeColor = SystemColors.GrayText; }
+                    if (up) { status.Text = "●  Update verfügbar"; status.ForeColor = Theme.StatusText(Theme.Warn); }
+                    else if (mgr.Catalog != null) { status.Text = "●  Aktuell"; status.ForeColor = Theme.StatusText(Theme.Ok); }
+                    else { status.Text = mgr.CatalogError != null ? "Update-Server nicht erreichbar" : "Noch nicht nach Updates gesucht"; status.ForeColor = Theme.Dim; }
                     if (up) AddBtn("Toolsuite aktualisieren", true, () => Program.UpdateSuite(true));
                     AddBtn("Nach Updates suchen", false, () => { if (checkNow != null) checkNow(); });
                     Layout1();
@@ -516,10 +525,13 @@ namespace Ascandir.Toolsuite
                 if (rm != null && !string.IsNullOrEmpty(rm.Notes) && lm != null && Versions.IsNewer(lm.Version, rm.Version)) d = "Neu: " + rm.Notes;
                 desc.Text = d;
 
+                bool tooOld = rm != null && rm.NeedsNewerSuite && (lm == null || Versions.IsNewer(lm.PendingVersion ?? lm.Version, rm.Version));
+                if (tooOld) desc.Text = "Diese Version braucht Toolsuite " + rm.Requires + ". Aktualisiere zuerst oben die Toolsuite.";
                 if (!working)
                 {
-                    if (lm == null && rm != null) AddBtn("Installieren", true, () => Install(rm, true));
-                    if (lm != null && rm != null && Versions.IsNewer(lm.PendingVersion ?? lm.Version, rm.Version)) AddBtn("Aktualisieren", true, () => Install(rm, false));
+                    if (tooOld) AddBtn("Erst Toolsuite aktualisieren", true, () => Program.UpdateSuite(true));
+                    else if (lm == null && rm != null) AddBtn("Installieren", true, () => Install(rm, true));
+                    if (!tooOld && lm != null && rm != null && Versions.IsNewer(lm.PendingVersion ?? lm.Version, rm.Version)) AddBtn("Aktualisieren", true, () => Install(rm, false));
                     if (lm != null)
                     {
                         AddBtn("Entfernen", false, () => Remove(lm));
@@ -535,16 +547,16 @@ namespace Ascandir.Toolsuite
             {
                 if (id == "__suite" || working) return;
                 var lm = Local;
-                if (lm == null) { status.Text = "Nicht installiert"; status.ForeColor = SystemColors.GrayText; return; }
+                if (lm == null) { status.Text = "Nicht installiert"; status.ForeColor = Theme.Dim; return; }
                 status.Text = "●  " + lm.StatusText;
                 var c = MainForm.StatusColor(lm);
-                status.ForeColor = c == Theme.Off ? SystemColors.GrayText : Color.FromArgb(c.R * 7 / 10, c.G * 7 / 10, c.B * 7 / 10);
+                status.ForeColor = Theme.StatusText(c);
             }
 
             void AddBtn(string text, bool primary, Action a)
             {
                 var b = new Button { Text = text, AutoSize = true, MinimumSize = new Size(96, 30), Margin = new Padding(6, 0, 0, 0) };
-                if (primary) { b.BackColor = Theme.Accent; b.FlatStyle = FlatStyle.Flat; b.FlatAppearance.BorderColor = Color.FromArgb(200, 150, 0); b.Font = Theme.UiBold; }
+                if (primary) { b.BackColor = Theme.Accent; b.Font = Theme.UiBold; }
                 b.Click += (s, e) => a();
                 buttons.Controls.Add(b);
             }
@@ -555,7 +567,7 @@ namespace Ascandir.Toolsuite
                 working = true;
                 buttons.Controls.Clear();
                 bar.Value = 0; bar.Visible = true;
-                status.Text = "Wird heruntergeladen …"; status.ForeColor = SystemColors.ControlText;
+                status.Text = "Wird heruntergeladen …"; status.ForeColor = Theme.Text;
                 ThreadPool.QueueUserWorkItem(_ =>
                 {
                     string err = null;
@@ -617,7 +629,7 @@ namespace Ascandir.Toolsuite
             verText.Text = "Version " + Program.Version + "  –  " + (up ? "neue Version " + mgr.Catalog.SuiteVersion + " verfügbar"
                 : mgr.Catalog != null ? "aktuell (geprüft " + mgr.Catalog.Fetched.ToString("HH:mm") + ")"
                 : mgr.CatalogError != null ? "Update-Server nicht erreichbar" : "noch nicht geprüft");
-            verText.ForeColor = up ? Color.FromArgb(170, 110, 0) : SystemColors.ControlText;
+            verText.ForeColor = up ? Theme.StatusText(Theme.Warn) : Theme.Text;
         }
 
         public SuitePage(ModuleManager mgr)
@@ -630,11 +642,25 @@ namespace Ascandir.Toolsuite
             checkBtn.Text = "Nach Updates suchen"; checkBtn.AutoSize = true; checkBtn.MinimumSize = new Size(0, 30); checkBtn.Margin = new Padding(0, 0, 8, 0);
             checkBtn.Click += (s, e) => CheckNow();
             updateBtn.Text = "Toolsuite aktualisieren"; updateBtn.AutoSize = true; updateBtn.MinimumSize = new Size(0, 30);
-            updateBtn.BackColor = Theme.Accent; updateBtn.FlatStyle = FlatStyle.Flat; updateBtn.FlatAppearance.BorderColor = Color.FromArgb(200, 150, 0); updateBtn.Font = Theme.UiBold;
+            updateBtn.BackColor = Theme.Accent; updateBtn.Font = Theme.UiBold;
             updateBtn.Click += (s, e) => Program.UpdateSuite(true);
             vrow.Controls.Add(verText); vrow.Controls.Add(checkBtn); vrow.Controls.Add(updateBtn);
             opts.Controls.Add(vrow);
             UpdateVersionRow();
+
+            var drow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0, 0, 0, 10) };
+            drow.Controls.Add(new Label { Text = "Design:", AutoSize = true, Margin = new Padding(0, 6, 10, 0) });
+            var design = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 180 };
+            design.Items.AddRange(new object[] { "Dunkel", "Hell", "Wie Windows" });
+            design.SelectedIndex = mgr.Settings.Theme == Theme.Light ? 1 : mgr.Settings.Theme == Theme.System ? 2 : 0;
+            design.SelectedIndexChanged += (s, e) =>
+            {
+                mgr.Settings.Theme = design.SelectedIndex == 1 ? Theme.Light : design.SelectedIndex == 2 ? Theme.System : Theme.Dark;
+                mgr.Settings.Save();
+                Theme.Set(mgr.Settings.Theme);
+            };
+            drow.Controls.Add(design);
+            opts.Controls.Add(drow);
 
             var auto = new CheckBox { Text = "Mit Windows starten (nur im Infobereich)", AutoSize = true, Checked = Program.Autostart };
             auto.CheckedChanged += (s, e) => { try { Program.Autostart = auto.Checked; } catch (Exception ex) { MessageBox.Show(ex.Message); } };
@@ -659,13 +685,13 @@ namespace Ascandir.Toolsuite
                 Text = "Speicherort für Toolsuite, Module und alle ihre Daten:  " + Paths.Root +
                        (Paths.UsingFallback ? "\nAchtung: Der Installationsordner ist nicht beschreibbar (z. B. C:\\Program Files). Installiere die Toolsuite in einen anderen Ordner, damit alles dort landet." : "")
             };
-            if (Paths.UsingFallback) where.ForeColor = Color.FromArgb(190, 60, 30);
+            if (Paths.UsingFallback) where.ForeColor = Theme.Bad;
             opts.Controls.Add(where);
             var lbl = new Label { Text = "Protokoll (live):", AutoSize = true, Margin = new Padding(0, 12, 0, 4) };
             opts.Controls.Add(lbl);
 
             log.Multiline = true; log.ReadOnly = true; log.ScrollBars = ScrollBars.Vertical; log.Dock = DockStyle.Fill;
-            log.Font = new Font("Consolas", 9f); log.BackColor = SystemColors.Window;
+            log.Font = new Font("Consolas", 9f); log.BorderStyle = BorderStyle.FixedSingle;
             try { if (System.IO.File.Exists(Paths.LogFile)) { var all = System.IO.File.ReadAllLines(Paths.LogFile); log.Lines = all.Skip(Math.Max(0, all.Length - 300)).ToArray(); } } catch { }
             Log.Line += s => mgr.RunOnUi(() =>
             {

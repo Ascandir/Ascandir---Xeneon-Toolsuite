@@ -13,7 +13,7 @@ using Ascandir.Toolsuite;
 
 namespace Ascandir.XeneonEdge
 {
-    public class WowModule : IXeneonModule
+    public class WowModule : IXeneonModule, IModuleHealth
     {
         /// <summary>Installationsordner des Moduls (Web.cs liefert die Widget-Vorschau aus ModuleDir\widget).</summary>
         public static string ModuleDir = AppDomain.CurrentDomain.BaseDirectory;
@@ -108,6 +108,8 @@ namespace Ascandir.XeneonEdge
             page = new WowPage(this);
             return page;
         }
+
+        public bool HasProblem { get { return core != null && (!webOk || core.ForeverDir == null); } }
 
         public string Status
         {
@@ -323,7 +325,7 @@ namespace Ascandir.XeneonEdge
             lData.Text = c.SnapshotJson != null ? "Stand " + new DateTime(1970, 1, 1).AddSeconds(c.SnapshotTime).ToLocalTime().ToString("dd.MM. HH:mm") : "noch keine (einmal einloggen)";
             lLog.Text = (DateTime.UtcNow - c.LastLogLine).TotalSeconds < 20 ? "aktiv" : "–";
             lWeb.Text = mod.WebOk ? "bereit (localhost:" + Web.Port + ")" : "Port " + Web.Port + " belegt – alte Begleit-App beenden";
-            lWeb.ForeColor = mod.WebOk ? SystemColors.ControlText : Color.FromArgb(190, 50, 50);
+            lWeb.ForeColor = mod.WebOk ? Theme.Text : Theme.StatusText(Theme.Bad);
             lDir.Text = c.ForeverDir ?? "nicht gefunden – bitte wählen";
 
             string have = mod.InstalledAddonVersion, bundled = mod.BundledAddonVersion;
@@ -371,7 +373,7 @@ namespace Ascandir.XeneonEdge
 
         static void Note(TableLayoutPanel t, string text)
         {
-            var n = new Label { AutoSize = true, MaximumSize = new Size(720, 0), ForeColor = SystemColors.GrayText, Margin = new Padding(0, 6, 0, 0), Text = text };
+            var n = new Label { AutoSize = true, MaximumSize = new Size(720, 0), ForeColor = Theme.Dim, Margin = new Padding(0, 6, 0, 0), Text = text };
             t.Controls.Add(n, 0, t.RowCount);
             t.SetColumnSpan(n, 3);
             t.RowCount++;

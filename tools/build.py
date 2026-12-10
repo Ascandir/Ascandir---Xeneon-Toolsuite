@@ -69,7 +69,7 @@ def compile_module(meta, sources, outdir):
     return dll
 
 def package_module(meta, stage):
-    manifest = {k: meta[k] for k in ("id", "name", "version", "type", "assembly", "class", "description", "widgets") if k in meta}
+    manifest = {k: meta[k] for k in ("id", "name", "version", "type", "assembly", "class", "description", "widgets", "requires") if k in meta}
     json.dump(manifest, open(os.path.join(stage, "module.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     os.makedirs(DIST, exist_ok=True)
     zpath = os.path.join(DIST, "%s-%s.zip" % (meta["id"], meta["version"]))
@@ -118,7 +118,8 @@ def build_wow(wow_repo):
     d = os.path.join(ROOT, "modules", "wow-forever")
     meta = json.load(open(os.path.join(d, "module.json"), encoding="utf-8"))
     toc = open(os.path.join(wow_repo, "addon", "Ascandir_XeneonEdge", "Ascandir_XeneonEdge.toc"), encoding="utf-8").read()
-    meta["version"] = re.search(r"## Version: (\S+)", toc).group(1)
+    if meta.get("version", "from-addon-toc") == "from-addon-toc":
+        meta["version"] = re.search(r"## Version: (\S+)", toc).group(1)
     stage = os.path.join(BUILD, "modules", meta["id"]); shutil.rmtree(stage, ignore_errors=True)
     # Begleit-App ohne ihr Program.cs (Tray) übernehmen; Widget-Vorschau aus dem Modulordner liefern
     vend = os.path.join(BUILD, "vendor-wow"); shutil.rmtree(vend, ignore_errors=True); os.makedirs(vend)
@@ -196,7 +197,7 @@ def main():
     def entry(meta, z, url):
         return {"id": meta["id"], "name": meta["name"], "version": meta["version"], "type": meta.get("type", "module"),
                 "description": meta.get("description", ""), "notes": meta.get("notes", ""), "repo": meta.get("repo", ""),
-                "url": url, "sha256": sha256(z), "size": os.path.getsize(z)}
+                "requires": meta.get("requires", ""), "url": url, "sha256": sha256(z), "size": os.path.getsize(z)}
 
     if not a.publish:
         cat = {"suite": {"version": version, "url": "", "sha256": sha256(setup), "notes": ""},
@@ -247,7 +248,7 @@ def main():
         o = old.get(meta["id"])
         tag = "%s-v%s" % (meta["id"], meta["version"])
         if unchanged(o, meta["version"], release_url(tag, os.path.basename(z))):
-            o.update({k: meta.get(k, o.get(k, "")) for k in ("name", "description", "notes", "repo")})
+            o.update({k: meta.get(k, o.get(k, "")) for k in ("name", "description", "notes", "repo", "requires")})
             cat["modules"].append(o)
             print("  %s %s unverändert" % (meta["id"], meta["version"]))
             continue
