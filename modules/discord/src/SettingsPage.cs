@@ -2,10 +2,11 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using Ascandir.Toolsuite;
 
 namespace DiscordSidekick
 {
-    public class SettingsPage : UserControl
+    public class SettingsPage : UserControl, IThemeAware
     {
         readonly Module m;
         readonly Label status = new Label();
@@ -109,13 +110,17 @@ namespace DiscordSidekick
         {
             var st = m.Sk.State;
             status.Text = m.WebOk ? m.Status : "Port " + Web.Port + " belegt: " + m.WebError;
-            Color bg = Color.FromArgb(255, 244, 205), fg = Color.FromArgb(90, 70, 0);
-            if (st == Sidekick.Conn.Online && m.WebOk) { bg = Color.FromArgb(222, 245, 228); fg = Color.FromArgb(20, 100, 50); }
-            else if (st == Sidekick.Conn.Error || !m.WebOk) { bg = Color.FromArgb(253, 226, 226); fg = Color.FromArgb(150, 30, 30); }
+            Color c = Theme.Warn;
+            if (st == Sidekick.Conn.Online && m.WebOk) c = Theme.Ok;
+            else if (st == Sidekick.Conn.Error || !m.WebOk) c = Theme.Bad;
+            else if (st == Sidekick.Conn.Off) c = Theme.Off;
+            Color bg = Theme.Surface2, fg = Theme.StatusText(c);
             status.BackColor = bg; status.ForeColor = fg;
             btnConnect.Text = st == Sidekick.Conn.Online ? "Neu verbinden" : "Mit Discord verbinden";
             btnConnect.Enabled = m.Cfg.HasApp && st != Sidekick.Conn.Authorizing && !m.Cfg.Paused;
         }
+
+        public void ApplyTheme() { UpdateUi(); }
 
         // ------------------------------------------------ Bausteine
 
@@ -128,7 +133,7 @@ namespace DiscordSidekick
 
         void Note(string text)
         {
-            Add(new Label { Text = text, AutoSize = true, MaximumSize = new Size(760, 0), ForeColor = Color.FromArgb(80, 80, 90), Margin = new Padding(0, 0, 0, 8) });
+            Add(new Label { Text = text, AutoSize = true, MaximumSize = new Size(760, 0), ForeColor = Theme.Dim, Margin = new Padding(0, 0, 0, 8) });
         }
 
         void Step(string num, string text, Control action)

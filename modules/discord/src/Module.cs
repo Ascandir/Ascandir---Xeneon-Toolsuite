@@ -7,7 +7,7 @@ using Ascandir.Toolsuite;
 
 namespace DiscordSidekick
 {
-    public class Module : IXeneonModule
+    public class Module : IXeneonModule, IModuleHealth
     {
         IModuleHost host;
         Config cfg;
@@ -53,6 +53,11 @@ namespace DiscordSidekick
             cfg.Paused = paused; cfg.Save();
             if (paused) sk.Stop(); else sk.Start();
             host.StatusChanged();
+        }
+
+        public bool HasProblem
+        {
+            get { return !webOk || (!cfg.Paused && (sk.State == Sidekick.Conn.Error || sk.State == Sidekick.Conn.NoApp || sk.State == Sidekick.Conn.NeedLogin)); }
         }
 
         public Control CreateSettingsPage()
