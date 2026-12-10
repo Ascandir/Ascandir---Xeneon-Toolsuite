@@ -1,0 +1,197 @@
+"""Baut die Ascandir Xeneon Toolsuite samt Modulen und den Update-Feed.
+
+  python3 tools/build.py              baut nach build/ und dist/
+  python3 tools/build.py --publish    zusätzlich: fehlende GitHub-Releases anlegen und modules.json schreiben
+
+Benötigt: mono-mcs (mcs), nsis (makensis), Python 3 mit Pillow, für --publish die GitHub-CLI (gh).
+Das WoW-Modul braucht eine Kopie des Repos Ascandir---WoW-Forever---Xeneon-Edge-Addon
+(Pfad per --wow oder Umgebungsvariable WOW_REPO, sonst wird neben diesem Repo gesucht).
+
+Jedes Modul liegt unter modules/<id>/ mit module.json (Name, Version, Beschreibung, Klasse …) und src/*.cs.
+Releases: ein GitHub-Release pro Modulversion (Tag <id>-v<version>) und eins pro Toolsuite-Version (Tag toolsuite-v<version>).
+modules.json im Hauptzweig ist der Katalog, den die Toolsuite abfragt."""
+import argparse, hashlib, json, os, re, shutil, subprocess, sys, zipfile, glob
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BUILD = os.path.join(ROOT, "build")
+DIST = os.path.join(ROOT, "dist")
+REPO = "Ascandir/Ascandir---Xeneon-Toolsuite"
+SUITE_EXE = "AscandirXeneonToolsuite.exe"
+
+def run(cmd, **kw):
+    r = subprocess.run(cmd, capture_output=True, text=True, **kw)
+    if r.returncode != 0:
+        print(r.stdout[-4000:], r.stderr[-4000:])
+        raise SystemExit("Fehlgeschlagen: " + " ".join(cmd[:3]))
+    return r.stdout
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""): h.update(b)
+    return h.hexdigest()
+
+def suite_version():
+    src = open(os.path.join(ROOT, "suite", "src", "Program.cs"), encoding="utf-8").read()
+    return re.search(r'AssemblyInformationalVersion\("([^"]+)"\)', src).group(1)
+
+# ------------------------------------------------------------ Toolsuite
+
+def build_suite():
+    os.makedirs(BUILD, exist_ok=True)
+    exe = os.path.join(BUILD, SUITE_EXE)
+    run(["mcs", "-sdk:4.5", "-target:winexe", "-optimize+", "-out:" + exe, "-win32icon:" + os.path.join(ROOT, "suite", "app.ico"),
+         "-r:System.Windows.Forms.dll", "-r:System.Drawing.dll", "-r:System.Web.Extensions.dll", "-r:System.IO.Compression.dll",
+         "-r:System.IO.Compression.FileSystem.dll", "-r:System.Core.dll"] + sorted(glob.glob(os.path.join(ROOT, "suite", "src", "*.cs"))))
+    with open(exe + ".config", "w", encoding="utf-8") as f:
+        f.write('<?xml version="1.0" encoding="utf-8"?>\n<configuration>\n  <startup><supportedRuntime version="v4.0" sku=".NETFramework,Version=v4.8"/></startup>\n'
+                '  <runtime><loadFromRemoteSources enabled="true"/></runtime>\n</configuration>\n')
+    print("Toolsuite:", os.path.getsize(exe) // 1024, "KB")
+    return exe
+
+def build_installer(version):
+    os.makedirs(DIST, exist_ok=True)
+    run(["makensis", "-V2", "-DVERSION=" + version, os.path.join(ROOT, "suite", "installer.nsi")])
+    out = os.path.join(DIST, "AscandirXeneonToolsuite-Setup.exe")
+    print("Installer:", os.path.getsize(out) // 1024, "KB")
+    return out
+
+# ------------------------------------------------------------ Module
+
+def compile_module(meta, sources, outdir):
+    os.makedirs(outdir, exist_ok=True)
+    dll = os.path.join(outdir, meta["assembly"])
+    refs = ["-r:" + os.path.join(BUILD, SUITE_EXE)] + ["-r:" + r for r in meta.get("references", [])]
+    run(["mcs", "-sdk:4.5", "-target:library", "-optimize+", "-nowarn:618", "-out:" + dll] + refs + sources)
+    return dll
+
+def package_module(meta, stage):
+    manifest = {k: meta[k] for k in ("id", "name", "version", "type", "assembly", "class", "description", "widgets") if k in meta}
+    json.dump(manifest, open(os.path.join(stage, "module.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    os.makedirs(DIST, exist_ok=True)
+    zpath = os.path.join(DIST, "%s-%s.zip" % (meta["id"], meta["version"]))
+    if os.path.exists(zpath): os.remove(zpath)
+    with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
+        for base, _, files in os.walk(stage):
+            for f in sorted(files):
+                p = os.path.join(base, f)
+                z.write(p, os.path.relpath(p, stage))
+    print("Modul %s %s: %d KB" % (meta["id"], meta["version"], os.path.getsize(zpath) // 1024))
+    return zpath
+
+def build_generic(d):
+    """Normales Modul (src/*.cs) oder reines Widget-Paket (type "widget"). Alles in files/ kommt mit ins Paket."""
+    meta = json.load(open(os.path.join(d, "module.json"), encoding="utf-8"))
+    stage = os.path.join(BUILD, "modules", meta["id"]); shutil.rmtree(stage, ignore_errors=True); os.makedirs(stage)
+    if meta.get("type", "module") != "widget":
+        compile_module(meta, sorted(glob.glob(os.path.join(d, "src", "*.cs"))), stage)
+    files = os.path.join(d, "files")
+    if os.path.isdir(files): shutil.copytree(files, stage, dirs_exist_ok=True)
+    for w in meta.get("widgets", []):
+        if not os.path.exists(os.path.join(stage, w)): raise SystemExit("%s: Widget-Datei fehlt in files/: %s" % (meta["id"], w))
+    return meta, package_module(meta, stage)
+
+def find_wow_repo(arg):
+    cands = [arg, os.environ.get("WOW_REPO"),
+             os.path.join(os.path.dirname(ROOT), "Ascandir---WoW-Forever---Xeneon-Edge-Addon"),
+             os.path.join(os.path.dirname(ROOT), "ascandir---wow-forever---xeneon-edge-addon"),
+             os.path.join(os.path.dirname(ROOT), "ascandir", "ascandir---wow-forever---xeneon-edge-addon")]
+    for c in cands:
+        if c and os.path.isdir(os.path.join(c, "companion", "src")): return c
+    raise SystemExit("WoW-Repo nicht gefunden (--wow PFAD angeben).")
+
+def build_wow(wow_repo):
+    d = os.path.join(ROOT, "modules", "wow-forever")
+    meta = json.load(open(os.path.join(d, "module.json"), encoding="utf-8"))
+    toc = open(os.path.join(wow_repo, "addon", "Ascandir_XeneonEdge", "Ascandir_XeneonEdge.toc"), encoding="utf-8").read()
+    meta["version"] = re.search(r"## Version: (\S+)", toc).group(1)
+    stage = os.path.join(BUILD, "modules", meta["id"]); shutil.rmtree(stage, ignore_errors=True)
+    # Begleit-App ohne ihr Program.cs (Tray) übernehmen; Widget-Vorschau aus dem Modulordner liefern
+    vend = os.path.join(BUILD, "vendor-wow"); shutil.rmtree(vend, ignore_errors=True); os.makedirs(vend)
+    for f in glob.glob(os.path.join(wow_repo, "companion", "src", "*.cs")):
+        if os.path.basename(f) == "Program.cs": continue
+        s = open(f, encoding="utf-8-sig").read()
+        if os.path.basename(f) == "Web.cs":
+            old = 'Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "widget")'
+            if old not in s: raise SystemExit("Web.cs hat sich geändert – Widget-Pfad nicht gefunden.")
+            s = s.replace(old, 'Path.Combine(WowModule.ModuleDir, "widget")')
+        open(os.path.join(vend, os.path.basename(f)), "w", encoding="utf-8").write(s)
+    # Program.cs enthielt Autostart & Name, die Core evtl. nutzt -> kleine Ersatzklasse
+    open(os.path.join(vend, "ProgramShim.cs"), "w", encoding="utf-8").write(
+        'namespace Ascandir.XeneonEdge { static class Program { public const string Name = "WoW Forever (Xeneon Toolsuite)"; public static bool Autostart { get { return false; } set { } } } }\n')
+    compile_module(meta, sorted(glob.glob(os.path.join(vend, "*.cs"))) + sorted(glob.glob(os.path.join(d, "src", "*.cs"))), stage)
+    # Widget + Vorschau
+    widget = os.path.join(wow_repo, "dist", "WoW Forever.icuewidget")
+    shutil.copy(widget, os.path.join(stage, "WoW Forever.icuewidget"))
+    with zipfile.ZipFile(widget) as z: z.extractall(os.path.join(stage, "widget", "wow"))
+    # Ingame-Addon frisch aus dem Quellordner
+    with zipfile.ZipFile(os.path.join(stage, "Ascandir_XeneonEdge-Addon.zip"), "w", zipfile.ZIP_DEFLATED) as z:
+        base = os.path.join(wow_repo, "addon", "Ascandir_XeneonEdge")
+        for f in sorted(os.listdir(base)): z.write(os.path.join(base, f), "Ascandir_XeneonEdge/" + f)
+    return meta, package_module(meta, stage)
+
+# ------------------------------------------------------------ Veröffentlichen
+
+def release_url(tag, asset): return "https://github.com/%s/releases/download/%s/%s" % (REPO, tag, asset)
+
+def release_exists(tag):
+    r = subprocess.run(["gh", "api", "repos/%s/releases/tags/%s" % (REPO, tag)], capture_output=True, text=True)
+    return r.returncode == 0
+
+def publish(tag, title, notes, asset, latest):
+    if release_exists(tag):
+        print("  Release vorhanden:", tag)
+        return
+    cmd = ["gh", "release", "create", tag, asset, "--repo", REPO, "--title", title, "--notes", notes or title, "--target", "main"]
+    cmd.append("--latest" if latest else "--latest=false")
+    run(cmd)
+    print("  Release angelegt:", tag)
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--wow", help="Pfad zum WoW-Forever-Repo")
+    ap.add_argument("--publish", action="store_true")
+    a = ap.parse_args()
+
+    shutil.rmtree(DIST, ignore_errors=True)
+    version = suite_version()
+    build_suite()
+    setup = build_installer(version)
+    mods = []
+    for d in sorted(glob.glob(os.path.join(ROOT, "modules", "*"))):
+        if not os.path.exists(os.path.join(d, "module.json")): continue
+        mods.append(build_wow(find_wow_repo(a.wow)) if os.path.basename(d) == "wow-forever" else build_generic(d))
+
+    catalog = {"suite": {"version": version, "url": release_url("toolsuite-v" + version, os.path.basename(setup)),
+                         "sha256": sha256(setup), "notes": ""}, "modules": []}
+    for meta, z in mods:
+        tag = "%s-v%s" % (meta["id"], meta["version"])
+        catalog["modules"].append({
+            "id": meta["id"], "name": meta["name"], "version": meta["version"], "type": meta.get("type", "module"),
+            "description": meta.get("description", ""), "notes": meta.get("notes", ""), "repo": meta.get("repo", ""),
+            "url": release_url(tag, os.path.basename(z)), "sha256": sha256(z), "size": os.path.getsize(z)})
+
+    if a.publish:
+        # vorhandene Releases nie überschreiben: dann muss die Prüfsumme aus dem alten Katalog stammen
+        old = {}
+        try:
+            oc = json.load(open(os.path.join(ROOT, "modules.json"), encoding="utf-8"))
+            old = {m["id"]: m for m in oc.get("modules", [])}; old["__suite"] = oc.get("suite", {})
+        except Exception: pass
+        stag = "toolsuite-v" + version
+        if release_exists(stag) and old.get("__suite", {}).get("version") == version:
+            catalog["suite"] = old["__suite"]
+        publish(stag, "Xeneon Toolsuite " + version, "Installer der Ascandir Xeneon Toolsuite " + version, setup, True)
+        for i, (meta, z) in enumerate(mods):
+            tag = "%s-v%s" % (meta["id"], meta["version"])
+            o = old.get(meta["id"])
+            if release_exists(tag) and o and o.get("version") == meta["version"]:
+                catalog["modules"][i] = o
+            publish(tag, "%s %s" % (meta["name"], meta["version"]), meta.get("notes", ""), z, False)
+        json.dump(catalog, open(os.path.join(ROOT, "modules.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+        print("modules.json geschrieben – jetzt committen und pushen.")
+    else:
+        json.dump(catalog, open(os.path.join(DIST, "modules.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+
+if __name__ == "__main__":
+    main()

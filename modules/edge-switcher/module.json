@@ -1,0 +1,12 @@
+{
+  "id": "edge-switcher",
+  "name": "Edge Switcher",
+  "version": "1.1.0",
+  "type": "module",
+  "assembly": "EdgeSwitcher.Module.dll",
+  "class": "EdgeSwitcher.Module",
+  "description": "Schaltet die Xeneon Edge automatisch auf eine iCUE-Seite oder in den Desktop-Modus, je nachdem welches Programm läuft. Mit Standard-Seite, wenn keins läuft.",
+  "notes": "Jetzt als Modul der Toolsuite. Übernimmt die Regeln der Einzel-App.",
+  "references": ["System.Windows.Forms.dll", "System.Drawing.dll", "System.Runtime.Serialization.dll", "System.Xml.dll", "System.Core.dll"],
+  "widgets": []
+}

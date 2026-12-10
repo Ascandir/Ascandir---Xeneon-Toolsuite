@@ -1,0 +1,13 @@
+{
+  "id": "wow-forever",
+  "name": "WoW Forever",
+  "version": "from-addon-toc",
+  "type": "module",
+  "assembly": "WowForever.Module.dll",
+  "class": "Ascandir.XeneonEdge.WowModule",
+  "description": "Widget „WoW Forever“ (Charakter, Taschen, Karte, Damage-Meter, Quests) samt Begleit-App und Ingame-Addon. Die Begleit-App läuft jetzt in der Toolsuite.",
+  "notes": "Begleit-App jetzt in der Toolsuite (kein eigenes Tray-Symbol mehr). Addon wird automatisch aktuell gehalten.",
+  "repo": "https://github.com/Ascandir/Ascandir---WoW-Forever---Xeneon-Edge-Addon",
+  "references": ["System.Windows.Forms.dll", "System.Drawing.dll", "System.Web.Extensions.dll", "System.Xml.dll", "System.Core.dll", "System.IO.Compression.dll", "System.IO.Compression.FileSystem.dll"],
+  "widgets": ["WoW Forever.icuewidget"]
+}

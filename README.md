@@ -1,0 +1,74 @@
+# Ascandir – Xeneon Toolsuite
+
+Eine App für alle Ascandir-Tools rund um die **Corsair Xeneon Edge**. Die Toolsuite zeigt alle Xeneon-Tools an, installiert und aktualisiert sie als **Module** und bündelt ihre Einstellungen in einem Fenster. Im Infobereich der Taskleiste gibt es dafür nur noch **ein** Symbol.
+
+## Module
+
+| Modul | Was es macht |
+|---|---|
+| **WoW Forever** | Widget „WoW Forever“ für iCUE (Charakter, Taschen, Karte, Damage-Meter, Quests) mit Begleit-App und Ingame-Addon. Die Begleit-App läuft jetzt in der Toolsuite. Das Addon wird automatisch auf dem neuesten Stand gehalten. Mehr dazu: [WoW-Forever-Repo](https://github.com/Ascandir/Ascandir---WoW-Forever---Xeneon-Edge-Addon) |
+| **Edge Switcher** | Schaltet die Edge automatisch auf eine iCUE-Seite oder in den Desktop-Modus, je nachdem, welches Programm läuft. Läuft keins, springt sie auf eine Standard-Seite. |
+
+## Installation
+
+1. **[AscandirXeneonToolsuite-Setup.exe](https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/releases/latest/download/AscandirXeneonToolsuite-Setup.exe)** herunterladen und starten.
+   Windows warnt eventuell, weil die Datei nicht signiert ist: **Weitere Informationen → Trotzdem ausführen**.
+2. Die Toolsuite öffnet sich bei **Module & Updates**. Dort auf **Installieren** klicken, und zwar bei jedem Modul, das du willst.
+   Module mit Widget öffnen danach den Import in iCUE.
+3. Fertig. Die Toolsuite startet mit Windows und läuft im Infobereich. Mit einem Doppelklick aufs Symbol öffnest du sie, ein Rechtsklick zeigt Status und Schnellzugriffe für jedes Modul.
+
+Adminrechte sind nicht nötig. Die Toolsuite nutzt das in Windows eingebaute .NET Framework 4.8.
+
+### Umstieg von den Einzel-Apps
+
+Hast du vorher die Begleit-App **„Ascandir Xeneon Edge“** oder den **„Edge Switcher“** einzeln installiert, zeigt das jeweilige Modul den Knopf **„Alte Begleit-App übernehmen“** bzw. **„Alte App entfernen“**. Er beendet die alte App und entfernt sie samt Autostart.
+**Karten, Zwischenspeicher, Einstellungen, Regeln, das Ingame-Addon und das Widget in iCUE bleiben erhalten**, denn das Modul nutzt sie weiter.
+
+## Updates
+
+- Die Toolsuite sucht beim Start und danach alle 6 Stunden nach neuen Versionen. Gibt es welche, erscheint eine Sprechblase am Tray-Symbol und eine Zahl bei **Module & Updates**.
+- **Aktualisieren** lädt das Modul herunter und prüft die Prüfsumme. Ein Modul, das gerade läuft, wird beim nächsten Neustart der Toolsuite ersetzt. Der gelbe Balken oben bietet dafür **Jetzt neu starten** an.
+- Unter **Toolsuite** kannst du einstellen, dass Modul-Updates automatisch heruntergeladen werden.
+- Auch die Toolsuite selbst aktualisiert sich über **Module & Updates**: Der Installer läuft still und startet sie danach neu.
+
+Deinstallieren: Windows-Einstellungen → Apps → „Ascandir Xeneon Toolsuite“.
+
+## Wo liegt was?
+
+| Ort | Inhalt |
+|---|---|
+| `%LOCALAPPDATA%\Programs\Ascandir Xeneon Toolsuite` | die Toolsuite |
+| `%LOCALAPPDATA%\Ascandir Xeneon Toolsuite\modules` | installierte Module |
+| `%LOCALAPPDATA%\Ascandir Xeneon Toolsuite\data` | Einstellungen der Module |
+| `%LOCALAPPDATA%\Ascandir Xeneon Toolsuite\protokoll.txt` | Protokoll (auch live unter **Toolsuite**) |
+| `%LOCALAPPDATA%\Ascandir Xeneon Edge` | Karten und Zwischenspeicher von WoW Forever (wie bisher) |
+
+---
+
+## Für Entwickler
+
+```
+suite/src/            Toolsuite (C#, .NET Framework 4.x): Modul-API, Modulverwaltung, Update-Feed, Fenster, Tray
+suite/installer.nsi   Installer (NSIS)
+modules/<id>/         ein Ordner pro Modul: module.json + src/*.cs (+ files/ für Widgets und andere Beilagen)
+modules.json          Katalog (Update-Feed), den die Toolsuite von hier abruft – wird von tools/build.py --publish geschrieben
+tools/build.py        baut alles nach build/ und dist/; --publish legt fehlende GitHub-Releases an und schreibt modules.json
+```
+
+Benötigt: `mono-mcs`, `nsis`, Python 3 mit Pillow und für `--publish` die GitHub-CLI `gh`.
+Für das WoW-Modul muss das [WoW-Forever-Repo](https://github.com/Ascandir/Ascandir---WoW-Forever---Xeneon-Edge-Addon) daneben liegen (oder `--wow PFAD`). Dessen Begleit-App (`companion/src`) wird beim Bauen unverändert übernommen, nur `Program.cs` (das eigene Tray-Symbol) wird durch `modules/wow-forever/src/WowModule.cs` ersetzt. Das Widget kommt aus `dist/WoW Forever.icuewidget`, das Addon aus `addon/`. Die Modulversion ist die Addon-Version aus der `.toc`.
+
+### Neues Modul hinzufügen
+
+1. Ordner `modules/<id>/` mit `module.json` anlegen:
+   ```json
+   { "id": "mein-tool", "name": "Mein Tool", "version": "1.0.0", "type": "module",
+     "assembly": "MeinTool.Module.dll", "class": "MeinTool.Module",
+     "description": "…", "notes": "Was ist neu", "repo": "https://github.com/…",
+     "references": ["System.Windows.Forms.dll", "System.Drawing.dll"], "widgets": [] }
+   ```
+2. In `src/` eine Klasse schreiben, die `Ascandir.Toolsuite.IXeneonModule` umsetzt (`suite/src/ModuleApi.cs`): `Init`, `Start`, `Stop`, `CreateSettingsPage` (ein beliebiges WinForms-Control), `Status` und `CreateTrayItems`. Letzteres wird bei jedem Öffnen des Menüs aufgerufen und muss neue Einträge liefern.
+3. **Reines iCUE-Widget** (z. B. ein Kalender-Widget): `"type": "widget"`, kein `src/`. Die `.icuewidget`-Datei kommt nach `files/` und wird unter `"widgets"` eingetragen.
+4. Version erhöhen, `python3 tools/build.py --publish` ausführen, dann `modules.json` committen und pushen. Jede Modulversion bekommt ein eigenes Release (`<id>-v<version>`). Bestehende Releases werden nie überschrieben.
+
+Spielgrafiken in den WoW-Widgets gehören Blizzard Entertainment.
