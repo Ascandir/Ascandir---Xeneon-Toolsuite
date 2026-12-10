@@ -245,21 +245,38 @@
     var e = {}; for (var k in endpoint) if (k !== "pageType") e[k] = endpoint[k];
     app.dispatchEvent(new CustomEvent("yt-navigate", { detail: { endpoint: e }, bubbles: true, composed: true }));
   }
+  // Neuen Titel starten und dafür sorgen, dass er auch wirklich spielt: YouTube Music lädt ihn manchmal nur
+  // (pausiert/„cued“), besonders im Hintergrund. Bis zu 10 s nachhelfen, bis der Player läuft.
+  var playWatch = null;
   function play(endpoint) {
     if (!endpoint) throw new Error("Nichts zum Abspielen");
-    var before = (player() && player().getVideoData && player().getVideoData().video_id) || "";
+    var p0 = player();
+    var before = (p0 && p0.getVideoData && p0.getVideoData().video_id) || "";
+    var w = endpoint.watchEndpoint || endpoint.watchPlaylistEndpoint || {};
+    var target = w.videoId || "";
     navigate(endpoint);
-    var w = endpoint.watchEndpoint || endpoint.watchPlaylistEndpoint;
-    // Rückfallebene: Seite direkt öffnen, falls die Navigation nicht greift
-    setTimeout(function () {
-      var p = player(), now = p && p.getVideoData && p.getVideoData().video_id;
-      if (w && (!now || (now === before && w.videoId && w.videoId !== before))) {
+    if (playWatch) clearInterval(playWatch);
+    var t0 = Date.now(), kicked = 0;
+    playWatch = setInterval(function () {
+      var p = player(); if (!p || !p.getVideoData) return;
+      var vid = p.getVideoData().video_id || "";
+      var arrived = target ? vid === target : (vid && vid !== before);
+      var stt = p.getPlayerState ? p.getPlayerState() : -1;
+      if (arrived && stt === 1) { clearInterval(playWatch); playWatch = null; return; }
+      // geladen, aber nicht gestartet (-1 = unbegonnen, 2 = pausiert, 5 = bereit) -> abspielen
+      if (arrived && (stt === -1 || stt === 2 || stt === 5) && Date.now() - t0 > 700) {
+        if (kicked < 6) { kicked++; p.playVideo(); }
+      }
+      var waited = Date.now() - t0;
+      // Rückfallebene: Navigation hat nicht gegriffen -> Seite direkt öffnen
+      if (!arrived && waited > 6000 && waited < 6500 && (w.videoId || w.playlistId) && vid === before) {
         var q = [];
         if (w.videoId) q.push("v=" + encodeURIComponent(w.videoId));
         if (w.playlistId) q.push("list=" + encodeURIComponent(w.playlistId));
         location.href = "/watch?" + q.join("&");
       }
-    }, 3500);
+      if (waited > 10000) { clearInterval(playWatch); playWatch = null; }
+    }, 300);
     return true;
   }
   function queueEls() { return Array.prototype.slice.call(document.querySelectorAll("ytmusic-player-queue #contents > ytmusic-player-queue-item, ytmusic-player-queue #contents > ytmusic-playlist-panel-video-wrapper-renderer ytmusic-player-queue-item")); }
@@ -274,6 +291,12 @@
     if (!el) throw new Error("Titel nicht mehr in der Warteschlange");
     var btn = el.querySelector("ytmusic-play-button-renderer") || el.querySelector(".song-info") || el;
     btn.click();
+    var t0 = Date.now(), iv = setInterval(function () {
+      var p = player(); if (!p) return;
+      var stt = p.getPlayerState();
+      if (stt === 1 || Date.now() - t0 > 6000) { clearInterval(iv); return; }
+      if ((stt === 2 || stt === 5) && Date.now() - t0 > 1000) p.playVideo();
+    }, 400);
     return true;
   }
   function seek(sec) { var p = player(); if (p && p.seekTo) p.seekTo(Math.max(0, Number(sec) || 0), true); return true; }

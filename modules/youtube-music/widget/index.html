@@ -30,31 +30,34 @@
       <!-- Läuft gerade -->
       <section id="v-now" class="view">
         <div class="now">
-          <div class="now-cover"><img id="nowImg" alt="" /><div class="cover-fallback" id="nowFallback"></div></div>
-          <div class="now-side">
-            <div class="now-meta">
-              <div id="nowTitle" class="now-title">Nichts läuft</div>
-              <div id="nowArtist" class="now-artist"></div>
-              <div id="nowAlbum" class="now-album"></div>
+          <div class="now-main">
+            <div class="now-cover"><img id="nowImg" alt="" /><div class="cover-fallback" id="nowFallback"></div></div>
+            <div class="now-side">
+              <div class="now-meta">
+                <div id="nowTitle" class="now-title">Nichts läuft</div>
+                <div id="nowArtist" class="now-artist"></div>
+                <div id="nowAlbum" class="now-album"></div>
+              </div>
+              <div class="now-controls">
+                <button class="icon-btn big" id="bPrev" data-cmd="previous" aria-label="Zurück"></button>
+                <button class="play-btn lg" id="bPlay" data-cmd="playPause" aria-label="Abspielen/Pause"></button>
+                <button class="icon-btn big" id="bNext" data-cmd="next" aria-label="Weiter"></button>
+              </div>
+              <div class="now-extra">
+                <button class="icon-btn small" id="bShuffle" data-cmd="shuffle" aria-label="Zufallsmix"></button>
+                <button class="icon-btn small" id="bRepeat" data-cmd="repeat" aria-label="Wiederholen"></button>
+                <button class="icon-btn small" id="bDislike" data-cmd="dislike" aria-label="Mag ich nicht"></button>
+                <button class="icon-btn small" id="bLike" data-cmd="like" aria-label="Mag ich"></button>
+                <div class="vol" id="vol"><button class="icon-btn small" id="bMute" data-cmd="mute" aria-label="Stumm"></button>
+                  <div class="vol-track" id="volTrack"><div class="vol-fill" id="volFill"></div></div></div>
+              </div>
             </div>
+          </div>
+          <div class="now-bottom">
             <div class="seek" id="seek">
               <div class="seek-track"><div class="seek-fill" id="seekFill"></div><div class="seek-knob" id="seekKnob"></div></div>
-              <div class="seek-times"><span id="tPos">0:00</span><span id="tDur">0:00</span></div>
+              <div class="seek-times"><span id="tPos">0:00</span><span class="now-info" id="nowInfo"></span><span id="tDur">0:00</span></div>
             </div>
-            <div class="now-controls">
-              <button class="icon-btn small" id="bShuffle" data-cmd="shuffle" aria-label="Zufall"></button>
-              <button class="icon-btn" id="bPrev" data-cmd="previous" aria-label="Zurück"></button>
-              <button class="play-btn" id="bPlay" data-cmd="playPause" aria-label="Abspielen/Pause"></button>
-              <button class="icon-btn" id="bNext" data-cmd="next" aria-label="Weiter"></button>
-              <button class="icon-btn small" id="bRepeat" data-cmd="repeat" aria-label="Wiederholen"></button>
-            </div>
-            <div class="now-extra">
-              <button class="icon-btn small" id="bDislike" data-cmd="dislike" aria-label="Mag ich nicht"></button>
-              <button class="icon-btn small" id="bLike" data-cmd="like" aria-label="Mag ich"></button>
-              <div class="vol" id="vol"><button class="icon-btn small" id="bMute" data-cmd="mute" aria-label="Stumm"></button>
-                <div class="vol-track" id="volTrack"><div class="vol-fill" id="volFill"></div></div></div>
-            </div>
-            <div class="now-info" id="nowInfo"></div>
           </div>
         </div>
       </section>

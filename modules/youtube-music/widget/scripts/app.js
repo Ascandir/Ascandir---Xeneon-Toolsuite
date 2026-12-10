@@ -138,14 +138,13 @@
     sizeCover();
   }
 
-  // Cover quadratisch: so groß, wie Höhe und knapp die halbe Breite erlauben
+  // Cover quadratisch neben den Knöpfen: höchstens gut ein Drittel der Breite
   function sizeCover() {
-    var now = document.querySelector(".now"), c = document.querySelector(".now-cover");
-    if (!now || !c || !now.offsetParent) return;
-    var cs = getComputedStyle(now);
-    var h = now.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-    var w = (now.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) * (document.body.dataset.size === "s" ? 0.4 : 0.46);
-    var size = Math.max(60, Math.floor(Math.min(h, w)));
+    var main = document.querySelector(".now-main"), c = document.querySelector(".now-cover");
+    if (!main || !c || !main.offsetParent) return;
+    var small = document.body.dataset.size === "s";
+    var size = Math.min(main.clientHeight, main.clientWidth * (small ? 0.27 : 0.36));
+    size = Math.max(60, Math.floor(size));
     c.style.width = c.style.height = size + "px";
   }
 
@@ -708,6 +707,7 @@
     var info = [];
     if (st.codec) info.push("Stream: <b>" + esc(st.codec) + "</b>");
     if (st.ready) info.push(st.logged ? (st.premium ? "Premium" : "angemeldet") : "nicht angemeldet");
+    if (st.al && document.body.dataset.size === "s") info.unshift(esc(st.al));
     $("nowInfo").innerHTML = info.join("  ·  ");
     ["bPrev", "bNext", "mPrev", "mNext", "bLike", "bDislike", "bShuffle", "bRepeat"].forEach(function (id) { $(id).classList.toggle("dim", !has); });
     tickProgress();
