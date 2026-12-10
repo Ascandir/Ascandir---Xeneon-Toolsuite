@@ -1,6 +1,6 @@
 // WoW Forever (Xeneon Edge) als Modul der Ascandir Xeneon Toolsuite.
-// Die eigentliche Begleit-App (Core, Web, Strip, Config) kommt beim Bauen unverändert aus dem Repo
-// Ascandir---WoW-Forever---Xeneon-Edge-Addon; diese Datei ersetzt nur deren Program.cs (Tray).
+// Die eigentliche Begleit-App (Core, Web, Strip, Config) kommt beim Bauen unverändert aus
+// modules/wow-forever/companion/src; diese Datei ersetzt nur deren Program.cs (Tray).
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
