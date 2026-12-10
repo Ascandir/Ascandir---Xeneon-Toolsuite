@@ -14,7 +14,7 @@ Alle Quellen liegen hier im Repo unter `modules/`.
 
 ## Installation
 
-1. **[AscandirXeneonToolsuite-Setup.exe](packages/AscandirXeneonToolsuite-Setup.exe)** herunterladen (auf GitHub anklicken, dann oben rechts auf **Download**) und starten.
+1. **[AscandirXeneonToolsuite-Setup.exe](https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/releases/latest/download/AscandirXeneonToolsuite-Setup.exe)** herunterladen und starten. Alle Versionen findest du unter [Releases](https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/releases).
    Windows warnt eventuell, weil die Datei nicht signiert ist: **Weitere Informationen → Trotzdem ausführen**.
 2. Die Toolsuite öffnet sich bei **Module & Updates**. Dort auf **Installieren** klicken, und zwar bei jedem Modul, das du willst.
    Module mit Widget öffnen danach den Import in iCUE.
@@ -56,12 +56,12 @@ suite/installer.nsi   Installer (NSIS)
 modules/<id>/         ein Ordner pro Modul: module.json + src/*.cs (+ files/ für Beilagen, widget/ für Widget-Quellen)
 modules/wow-forever/  komplettes WoW-Projekt: Addon, Begleit-App, Widget-Quellen, Tests (eigenes README)
 modules/kalender/     Kalender-Widget (Quellordner widget/, wird beim Bauen zur .icuewidget gepackt)
-packages/             veröffentlichte Pakete (je Modul die neueste Version + Toolsuite-Installer)
-modules.json          Katalog (Update-Feed), den die Toolsuite von hier abruft – wird von tools/build.py --publish geschrieben
-tools/build.py        baut alles nach build/ und dist/; --publish legt neue Versionen nach packages/ und schreibt modules.json
+.github/workflows/release.yml   baut bei jedem Push auf main und legt für neue Versionen GitHub-Releases an
+modules.json          Katalog (Update-Feed), den die Toolsuite von hier abruft – schreibt der Release-Ablauf
+tools/build.py        baut alles nach build/ und dist/; --publish --releases legt Releases an und schreibt modules.json
 ```
 
-Benötigt: `mono-mcs`, `nsis` und Python 3 mit Pillow. Mit `--publish --releases` landen die Pakete statt in `packages/` in GitHub-Releases (braucht die GitHub-CLI `gh`).
+Lokal bauen braucht `mono-mcs`, `mono-devel`, `nsis` und Python 3 mit Pillow. Veröffentlichen übernimmt GitHub: Der Ablauf `Release` läuft bei jedem Push auf `main` (oder von Hand unter Actions → Release → Run workflow). Er legt für jede **neue** Version ein Release an (Tags `toolsuite-v…` und `<modul>-v…`) und schreibt `modules.json`. Ohne GitHub geht es auch: `--publish` ohne `--releases` legt die Pakete in einen Ordner `packages/` im Repo.
 Beim WoW-Modul wird die Begleit-App aus `modules/wow-forever/companion/src` übernommen, nur `Program.cs` (das frühere eigene Tray-Symbol) wird durch `modules/wow-forever/src/WowModule.cs` ersetzt. Das Widget kommt aus `modules/wow-forever/dist/WoW Forever.icuewidget` (gebaut von `modules/wow-forever/tools/build.py`), das Addon aus `addon/`. Die Modulversion ist die Addon-Version aus der `.toc`.
 
 ### Neues Modul hinzufügen
@@ -75,6 +75,6 @@ Beim WoW-Modul wird die Begleit-App aus `modules/wow-forever/companion/src` übe
    ```
 2. In `src/` eine Klasse schreiben, die `Ascandir.Toolsuite.IXeneonModule` umsetzt (`suite/src/ModuleApi.cs`): `Init`, `Start`, `Stop`, `CreateSettingsPage` (ein beliebiges WinForms-Control), `Status` und `CreateTrayItems`. Letzteres wird bei jedem Öffnen des Menüs aufgerufen und muss neue Einträge liefern.
 3. **Reines iCUE-Widget**: `"type": "widget"`, kein `src/`. Entweder den Widget-Quellordner unter `"widget_sources"` eintragen (wie bei `modules/kalender`, mit `"version": "from-widget"` übernimmt das Modul die Version aus dem Widget-`manifest.json`), oder eine fertige `.icuewidget` nach `files/` legen. In beiden Fällen den Dateinamen unter `"widgets"` eintragen.
-4. Version erhöhen, `python3 tools/build.py --publish` ausführen, dann `packages/` und `modules.json` committen und pushen. Nur Module mit neuer Version werden neu abgelegt, unveränderte behalten ihre Datei und Prüfsumme. Beim WoW-Modul reicht es, die Addon-Version im WoW-Repo zu erhöhen und neu zu bauen.
+4. Version erhöhen und auf `main` pushen. Der Release-Ablauf veröffentlicht nur Module mit neuer Version, die anderen bleiben unverändert. Beim WoW-Modul ist die Version die des Addons (`.toc`).
 
 Spielgrafiken in den WoW-Widgets gehören Blizzard Entertainment.

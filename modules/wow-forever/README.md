@@ -14,7 +14,7 @@ Ein Widget **„WoW Forever“** für die **Corsair Xeneon Edge**, das live zeig
 
 WoW Forever ist ein Modul der **[Ascandir Xeneon Toolsuite](../../README.md)**.
 
-1. Die Toolsuite installieren: [AscandirXeneonToolsuite-Setup.exe](../../packages/AscandirXeneonToolsuite-Setup.exe).
+1. Die Toolsuite installieren: [AscandirXeneonToolsuite-Setup.exe](https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/releases/latest/download/AscandirXeneonToolsuite-Setup.exe).
 2. In der Toolsuite unter **Module & Updates** bei **WoW Forever** auf **Installieren** klicken. iCUE öffnet den Import für das Widget „WoW Forever“.
 3. Links auf **WoW Forever** klicken und **Ingame-Addon → Installieren** wählen. Dein `_forever_`-Ordner wird automatisch gesucht, sonst wählst du ihn mit **Ordner wählen …**.
 4. WoW starten (bzw. `/reload`), in iCUE „WoW Forever“ auf die Xeneon Edge ziehen und in den Widget-Einstellungen die **Anzeige** wählen.
@@ -83,6 +83,6 @@ tests/test_e2e.py            Ende-zu-Ende-Test: Addon (lupa) -> App (Mono) -> Wi
 module.json                  Modulbeschreibung; die Version ist die Addon-Version aus der .toc
 ```
 
-Neue Version: Version in `addon/Ascandir_XeneonEdge/Ascandir_XeneonEdge.toc` erhöhen, bei Widget-Änderungen `python3 modules/wow-forever/tools/build.py` ausführen, dann im Hauptordner `python3 tools/build.py --publish`.
+Neue Version: Version in `addon/Ascandir_XeneonEdge/Ascandir_XeneonEdge.toc` erhöhen, bei Widget-Änderungen `python3 modules/wow-forever/tools/build.py` ausführen, dann pushen – der Release-Ablauf veröffentlicht die neue Version.
 
 Spielgrafiken gehören Blizzard Entertainment; Icons und Gegenstandsdaten kommen von Wowhead.

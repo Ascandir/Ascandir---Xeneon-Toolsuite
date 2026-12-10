@@ -1,0 +1,54 @@
+name: Release
+
+# Neue Version veröffentlichen:
+#   Automatisch bei jedem Push auf main, der Toolsuite oder Module ändert. Veröffentlicht wird nur, was eine NEUE
+#   Versionsnummer hat (Toolsuite: suite/src/Program.cs, Module: modules/<id>/module.json, WoW: Addon-.toc,
+#   Kalender: widget/manifest.json). Gibt es das Release schon, passiert nichts.
+#   Oder von Hand: GitHub → Reiter "Actions" → links "Release" → "Run workflow" → grüner Knopf.
+# Ergebnis: je ein GitHub-Release pro neuer Version (Tags toolsuite-v…, <modul>-v…) und eine aktualisierte modules.json,
+# aus der die Toolsuite ihre Updates holt.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "suite/**"
+      - "modules/**"
+      - "tools/**"
+      - ".github/workflows/release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Werkzeuge installieren
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mono-mcs mono-devel nsis python3-pil > /dev/null
+
+      - name: Bauen und neue Versionen veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/build.py --publish --releases
+
+      - name: Update-Liste (modules.json) speichern
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add modules.json
+          if git diff --cached --quiet; then
+            echo "modules.json unverändert"
+          else
+            git commit -m "Update-Liste aktualisiert"
+            git pull --rebase -q origin main
+            git push
+          fi

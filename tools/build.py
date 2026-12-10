@@ -212,32 +212,54 @@ def main():
     except Exception:
         pass
 
+    def released(tag, asset, title, notes, latest):
+        """Release-Modus: vorhandenes Release übernehmen (Prüfsumme der hochgeladenen Datei) oder neu anlegen."""
+        name = os.path.basename(asset)
+        if release_exists(tag):
+            tmp = os.path.join(BUILD, "released", tag); shutil.rmtree(tmp, ignore_errors=True); os.makedirs(tmp)
+            run(["gh", "release", "download", tag, "--repo", REPO, "--pattern", name, "--dir", tmp])
+            f = os.path.join(tmp, name)
+            print("  Release vorhanden:", tag)
+            return release_url(tag, name), sha256(f), os.path.getsize(f)
+        publish(tag, title, notes, asset, latest)
+        return release_url(tag, name), sha256(asset), os.path.getsize(asset)
+
+    def unchanged(o, version, url):
+        return o and o.get("version") == version and o.get("url") and (not a.releases or o.get("url") == url)
+
     cat = {"suite": None, "modules": []}
     o = old.get("__suite", {})
-    if o.get("version") == version and o.get("url"):
+    stag = "toolsuite-v" + version
+    if unchanged(o, version, release_url(stag, os.path.basename(setup))):
         cat["suite"] = o
         print("  Toolsuite %s unverändert" % version)
+    elif a.releases:
+        url, h, _ = released(stag, setup, "Xeneon Toolsuite " + version, "Installer der Ascandir Xeneon Toolsuite " + version, True)
+        cat["suite"] = {"version": version, "url": url, "sha256": h, "notes": ""}
     else:
         vsetup = os.path.join(DIST, "AscandirXeneonToolsuite-Setup-%s.exe" % version)
         shutil.copy(setup, vsetup)
-        url = store(vsetup if not a.releases else setup, "toolsuite-v" + version, "Xeneon Toolsuite " + version,
-                    "Installer der Ascandir Xeneon Toolsuite " + version, True, a.releases, "AscandirXeneonToolsuite-Setup")
-        if not a.releases: shutil.copy(setup, os.path.join(PKG, "AscandirXeneonToolsuite-Setup.exe"))  # fester Name für den README-Link
+        url = store(vsetup, stag, "", "", True, False, "AscandirXeneonToolsuite-Setup")
+        shutil.copy(setup, os.path.join(PKG, "AscandirXeneonToolsuite-Setup.exe"))  # fester Name für den README-Link
         cat["suite"] = {"version": version, "url": url, "sha256": sha256(setup), "notes": ""}
 
     for meta, z in mods:
         o = old.get(meta["id"])
-        if o and o.get("version") == meta["version"] and o.get("url"):
+        tag = "%s-v%s" % (meta["id"], meta["version"])
+        if unchanged(o, meta["version"], release_url(tag, os.path.basename(z))):
             o.update({k: meta.get(k, o.get(k, "")) for k in ("name", "description", "notes", "repo")})
             cat["modules"].append(o)
             print("  %s %s unverändert" % (meta["id"], meta["version"]))
             continue
-        url = store(z, "%s-v%s" % (meta["id"], meta["version"]), "%s %s" % (meta["name"], meta["version"]),
-                    meta.get("notes", ""), False, a.releases, meta["id"] + "-")
-        cat["modules"].append(entry(meta, z, url))
+        if a.releases:
+            url, h, size = released(tag, z, "%s %s" % (meta["name"], meta["version"]), meta.get("notes", ""), False)
+            e = entry(meta, z, url); e["sha256"] = h; e["size"] = size
+            cat["modules"].append(e)
+        else:
+            cat["modules"].append(entry(meta, z, store(z, tag, "", "", False, False, meta["id"] + "-")))
 
     json.dump(cat, open(os.path.join(ROOT, "modules.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
-    print("modules.json geschrieben – jetzt committen und pushen.")
+    print("modules.json geschrieben.")
 
 if __name__ == "__main__":
     main()
