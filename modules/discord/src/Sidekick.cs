@@ -665,6 +665,79 @@ namespace DiscordSidekick
             Bump();
         }
 
+        // ------------------------------------------------ Vencord-Begleitplugin
+
+        readonly object plk = new object();
+        string plStructure = "null", plLive = "null";
+        long plSv, plLv;
+        DateTime plLast = DateTime.MinValue;
+        readonly List<Dictionary<string, object>> plQueue = new List<Dictionary<string, object>>();
+        readonly Dictionary<string, Tuple<ManualResetEvent, string[]>> plWait = new Dictionary<string, Tuple<ManualResetEvent, string[]>>();
+        long plCmd;
+
+        public bool PluginConnected { get { lock (plk) return (DateTime.UtcNow - plLast).TotalSeconds < 8; } }
+
+        /// <summary>Datenstand vom Plugin: {"v":1,"structure":…,"live":…} (structure nur bei Änderungen). Antwort: wartende Befehle.</summary>
+        public string PluginPush(string body)
+        {
+            bool wasConnected = PluginConnected;
+            bool needStructure;
+            List<Dictionary<string, object>> cmds;
+            lock (plk)
+            {
+                const string lk2 = ",\"live\":";
+                int li = body.LastIndexOf(lk2, StringComparison.Ordinal);
+                if (li > 0 && body.EndsWith("}"))
+                {
+                    string live = body.Substring(li + lk2.Length, body.Length - li - lk2.Length - 1);
+                    if (live != plLive) { plLive = live; plLv++; }
+                    const string sk = ",\"structure\":";
+                    int si = body.IndexOf(sk, StringComparison.Ordinal);
+                    if (si > 0 && si < li) { plStructure = body.Substring(si + sk.Length, li - si - sk.Length); plSv++; }
+                }
+                plLast = DateTime.UtcNow;
+                needStructure = plSv == 0;
+                cmds = plQueue.ToList(); plQueue.Clear();
+            }
+            if (!wasConnected) { log("Vencord-Begleitplugin verbunden."); Bump(); }
+            return Json.Write(new Dictionary<string, object> { { "needStructure", needStructure }, { "commands", cmds } });
+        }
+
+        public void PluginResult(string body)
+        {
+            var d = Json.Parse(body); if (d == null) return;
+            string id = Json.S(d, "id");
+            Tuple<ManualResetEvent, string[]> w;
+            lock (plk) { if (!plWait.TryGetValue(id ?? "", out w)) return; plWait.Remove(id); }
+            w.Item2[0] = Json.B(d, "ok") ? null : (Json.S(d, "error") ?? "Fehler");
+            w.Item1.Set();
+        }
+
+        /// <summary>Für das Widget: Plugin-Daten, nur die Teile, die sich seit sv/lv geändert haben.</summary>
+        public string PluginJson(long sv, long lv)
+        {
+            lock (plk)
+            {
+                bool con = (DateTime.UtcNow - plLast).TotalSeconds < 8;
+                var sb = new StringBuilder("{\"connected\":").Append(con ? "true" : "false").Append(",\"sv\":").Append(plSv).Append(",\"lv\":").Append(plLv);
+                if (con && sv != plSv) sb.Append(",\"structure\":").Append(plStructure);
+                if (con && lv != plLv) sb.Append(",\"live\":").Append(plLive);
+                return sb.Append('}').ToString();
+            }
+        }
+
+        /// <summary>Befehl ans Plugin schicken und auf das Ergebnis warten. null = ok, sonst Fehlertext.</summary>
+        string PluginCommand(Dictionary<string, object> c, int timeoutMs = 6000)
+        {
+            if (!PluginConnected) return "Vencord-Begleitplugin nicht verbunden";
+            string id = Interlocked.Increment(ref plCmd).ToString();
+            c["id"] = id;
+            var w = Tuple.Create(new ManualResetEvent(false), new string[1]);
+            lock (plk) { plWait[id] = w; plQueue.Add(c); }
+            if (!w.Item1.WaitOne(timeoutMs)) { lock (plk) { plWait.Remove(id); plQueue.Remove(c); } return "Discord hat nicht reagiert"; }
+            return w.Item2[0];
+        }
+
         // ------------------------------------------------ Aktionen aus dem Widget
 
         public string Action(Dictionary<string, object> a)
@@ -677,7 +750,21 @@ namespace DiscordSidekick
                 if (what == "notesRead") { lock (lk) unread = 0; Bump(); return Ok(); }
                 if (what == "notesClear") { lock (lk) { notes.Clear(); unread = 0; } Bump(); return Ok(); }
                 if (what == "forgetRecent") { lock (lk) cfg.Recent.RemoveAll(f => f.Id == Json.S(a, "id")); cfg.Save(); Bump(); return Ok(); }
-                if (c == null || State != Conn.Online) return Err("Nicht mit Discord verbunden");
+                if (what == "send")
+                {
+                    string r = PluginCommand(new Dictionary<string, object> { { "type", "send" }, { "channelId", Json.S(a, "id") }, { "content", Json.S(a, "content") ?? "" } });
+                    return r == null ? Ok() : Err(r);
+                }
+                if (c == null || State != Conn.Online)
+                {
+                    // Ohne RPC-Verbindung, aber mit Plugin: Kanal öffnen / Sprachkanal über das Plugin
+                    if (PluginConnected && (what == "open" || what == "join" || what == "leave"))
+                    {
+                        string r = PluginCommand(new Dictionary<string, object> { { "type", what == "open" ? "navigate" : what }, { "channelId", Json.S(a, "id") } });
+                        return r == null ? Ok() : Err(r);
+                    }
+                    return Err("Nicht mit Discord verbunden");
+                }
                 switch (what)
                 {
                     case "join":
@@ -785,7 +872,8 @@ namespace DiscordSidekick
                     { "notes", notes.ToList() },
                     { "unread", unread },
                     { "favorites", Config.FavsOut(cfg.Favorites) },
-                    { "recent", Config.FavsOut(cfg.Recent) }
+                    { "recent", Config.FavsOut(cfg.Recent) },
+                    { "plugin", PluginConnected }
                 };
                 return Json.Write(res);
             }

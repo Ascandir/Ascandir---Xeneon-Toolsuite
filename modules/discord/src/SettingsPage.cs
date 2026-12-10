@@ -16,6 +16,11 @@ namespace DiscordSidekick
         readonly CheckBox cbMirror = new CheckBox { AutoSize = true, Text = "Discord-Benachrichtigungen zusätzlich als Sprechblase am Tray-Symbol zeigen" };
         readonly CheckBox cbPause = new CheckBox { AutoSize = true, Text = "Sidekick pausieren (keine Verbindung zu Discord)" };
         readonly TableLayoutPanel t = new TableLayoutPanel();
+        readonly Label vcStatus = new Label { AutoSize = true, MaximumSize = new Size(760, 0), Margin = new Padding(0, 0, 0, 6) };
+        readonly Button btnVc = new Button { AutoSize = true, Margin = new Padding(0, 0, 8, 0), Padding = new Padding(6, 2, 6, 2) };
+        readonly Button btnVcRevert = new Button { AutoSize = true, Text = "Zurück zum normalen Vencord", Margin = new Padding(0, 0, 8, 0), Padding = new Padding(6, 2, 6, 2) };
+        readonly TextBox vcLog = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Width = 760, Height = 150, Font = new Font("Consolas", 8.5f), Visible = false };
+        readonly Timer vcTimer = new Timer { Interval = 2000 };
         static readonly Font Bold = new Font("Segoe UI Semibold", 10.5f);
         static readonly Font Head = new Font("Segoe UI Semibold", 12f);
 
@@ -53,6 +58,39 @@ namespace DiscordSidekick
             Step("4.", "Auf „Mit Discord verbinden“ klicken. In Discord erscheint ein Fenster – dort „Autorisieren“ drücken. Danach meldet sich der Sidekick bei jedem Start von selbst an.", btnConnect);
             btnConnect.Click += (s, e) => { SaveApp(); m.Sk.Reconnect(true); };
 
+            Heading("Vencord-Begleitplugin (für die Ansicht wie im Client)");
+            Note("Discords offizielle Schnittstelle gibt Server-Ordner, die Reihenfolge deiner Serverleiste, Kategorien, Threads, Ungelesenes und deine Direktnachrichten nicht heraus. " +
+                 "Das Begleitplugin „AscandirSidekick“ läuft in deinem Vencord und schickt genau das an die Toolsuite – dann sieht das Widget aus wie dein Discord, und du kannst vom Widget aus schreiben.");
+            Note("„Einrichten“ baut Vencord mit dem Plugin aus dem offiziellen Quellcode (dauert beim ersten Mal ein paar Minuten) und hängt es in Discord ein. Discord startet dabei einmal neu. " +
+                 "Deine Vencord-Einstellungen, Plugins und Themes bleiben erhalten. Node.js, Quellcode und Zwischenspeicher landen im Toolsuite-Ordner unter data\\discord\\vencord.");
+            Note("Hinweis: Client-Mods wie Vencord verstoßen offiziell gegen Discords Nutzungsbedingungen – das gilt für dein Vencord schon heute, das Plugin ändert daran nichts.");
+            Add(vcStatus);
+            var vrow = Row();
+            vrow.Controls.Add(btnVc);
+            vrow.Controls.Add(btnVcRevert);
+            vrow.Controls.Add(Btn("Ordner öffnen", () => { System.IO.Directory.CreateDirectory(m.Vencord.Root); Module.Open(m.Vencord.Root); }));
+            Add(vrow);
+            Add(vcLog);
+            btnVc.Click += (s, e) =>
+            {
+                if (MessageBox.Show(FindForm(), "Vencord wird mit dem Begleitplugin gebaut und in Discord eingehängt. Discord wird dabei beendet und neu gestartet.\n\nJetzt starten?",
+                        "Discord Sidekick", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
+                vcLog.Clear(); vcLog.Visible = true;
+                m.Vencord.StartInstall();
+                UpdateVc();
+            };
+            btnVcRevert.Click += (s, e) =>
+            {
+                if (MessageBox.Show(FindForm(), "Das normale Vencord (ohne Begleitplugin) wieder einhängen? Discord startet dabei neu.", "Discord Sidekick", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+                vcLog.Clear(); vcLog.Visible = true;
+                m.Vencord.StartRevert();
+                UpdateVc();
+            };
+            m.Vencord.Progress += line => { if (IsHandleCreated) BeginInvoke(new Action(() => { vcLog.AppendText(line + Environment.NewLine); })); };
+            m.Vencord.Finished += () => { if (IsHandleCreated) BeginInvoke(new Action(UpdateVc)); };
+            vcTimer.Tick += (s, e) => { if (Visible) UpdateVc(); };
+            vcTimer.Start();
+
             Heading("Widget");
             Note("Das Widget „Discord Sidekick“ ziehst du in iCUE auf eine Seite der Xeneon Edge. Am besten groß (L/XL) für Server, Kanäle, Call und Chat nebeneinander; kleiner geht auch, dann mit Reitern.");
             var wrow = Row();
@@ -79,6 +117,23 @@ namespace DiscordSidekick
                  "• Die Discord-App gehört nur dir. Wollen Freunde den Sidekick nutzen, legen sie eine eigene an (oder du trägst sie im Portal unter „App Testers“ ein).");
 
             OnState();
+        }
+
+        void UpdateVc()
+        {
+            var v = m.Vencord;
+            string st;
+            if (v.Running) st = "⏳ Läuft … (Fortschritt unten)";
+            else if (m.Sk.PluginConnected) st = "✔ Begleitplugin verbunden" + (v.InstalledAt.HasValue ? " – eingerichtet am " + v.InstalledAt.Value.ToString("dd.MM.yyyy HH:mm") : "");
+            else if (v.IsInstalled) st = "Eingerichtet, aber nicht verbunden – läuft Discord? Sonst in Discord unter Einstellungen → Vencord → Plugins „AscandirSidekick“ einschalten.";
+            else st = "Noch nicht eingerichtet.";
+            if (!v.Running && v.PluginOutdated) st += "  ·  Update fürs Plugin vorhanden";
+            if (!v.Running && m.VencordUpdate != null) st += "  ·  neues Vencord verfügbar";
+            vcStatus.Text = st;
+            vcStatus.ForeColor = m.Sk.PluginConnected ? Theme.StatusText(Theme.Ok) : Theme.Text;
+            btnVc.Text = v.IsInstalled ? "Aktualisieren (neu bauen)" : "Einrichten";
+            btnVc.Enabled = !v.Running;
+            btnVcRevert.Enabled = !v.Running && v.IsInstalled;
         }
 
         void SaveApp()
@@ -120,7 +175,7 @@ namespace DiscordSidekick
             btnConnect.Enabled = m.Cfg.HasApp && st != Sidekick.Conn.Authorizing && !m.Cfg.Paused;
         }
 
-        public void ApplyTheme() { UpdateUi(); }
+        public void ApplyTheme() { UpdateUi(); UpdateVc(); }
 
         // ------------------------------------------------ Bausteine
 

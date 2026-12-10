@@ -121,6 +121,17 @@ namespace DiscordSidekick
                         Text(ctx, a == null ? "{\"ok\":false,\"error\":\"ungültig\"}" : sk.Action(a));
                         return;
                     }
+                case "/plugin/push":
+                    Text(ctx, sk.PluginPush(Body(req))); return;
+                case "/plugin/result":
+                    sk.PluginResult(Body(req)); Text(ctx, "{\"ok\":true}"); return;
+                case "/plugin":
+                    {
+                        long sv, lv;
+                        if (!long.TryParse(req.QueryString["sv"], out sv)) sv = -1;
+                        if (!long.TryParse(req.QueryString["lv"], out lv)) lv = -1;
+                        Text(ctx, sk.PluginJson(sv, lv)); return;
+                    }
                 case "/img":
                     Image(ctx, req.QueryString["u"]); return;
                 case "/":
@@ -128,6 +139,11 @@ namespace DiscordSidekick
             }
             if (path.StartsWith("/widget/")) { WidgetFileOut(ctx, path.Substring(8)); return; }
             Text(ctx, "{\"error\":\"not found\"}", 404);
+        }
+
+        static string Body(HttpListenerRequest req)
+        {
+            using (var r = new StreamReader(req.InputStream, Encoding.UTF8)) return r.ReadToEnd();
         }
 
         // ------------------------------------------------ Widget-Vorschau

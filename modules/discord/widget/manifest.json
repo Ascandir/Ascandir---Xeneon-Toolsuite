@@ -3,7 +3,7 @@
   "id": "com.ascandir.discordsidekick",
   "name": "Discord Sidekick",
   "description": "Discord auf der Xeneon Edge: Server, Kanäle und wer wo ist, Calls beitreten, Chats mitlesen, Benachrichtigungen, Lautstärke pro Person, Stumm/Taub. Benötigt die Ascandir Xeneon Toolsuite mit dem Modul „Discord Sidekick“.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "preview_icon": "resources/icon.svg",
   "min_app_version": "5.45",
   "min_framework_version": "1.4.0",

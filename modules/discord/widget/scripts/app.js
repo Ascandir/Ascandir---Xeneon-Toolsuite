@@ -14,6 +14,7 @@
   var connected = false, everConnected = false;
   var expanded = null, lastNote = -1, busy = {};
   var revealed = {}, seenSnap = {};
+  var P = { connected: false, sv: -1, lv: -1, structure: null, live: null };   // Daten vom Vencord-Begleitplugin
   var ui = loadUi();
 
   // ------------------------------------------------------------------ Symbole
@@ -41,6 +42,12 @@
   I.chev = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
   I.at = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg>';
   I.signal = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="14" width="4" height="7" rx="1"/><rect x="10" y="9" width="4" height="12" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/></svg>';
+  I.folder = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 6a2 2 0 0 1 2-2h4.6l2 2H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+  I.megaphone = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3a1 1 0 0 1 1 1v16a1 1 0 0 1-1.6.8L13.7 17H11l.9 3.6a1 1 0 0 1-1 1.4H9a1 1 0 0 1-1-.8L7 17H5a3 3 0 0 1-3-3v-4a3 3 0 0 1 3-3h8.7l4.7-3.8A1 1 0 0 1 19 3z"/></svg>';
+  I.stage = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a4 4 0 0 0-4 4v4a4 4 0 0 0 8 0V7a4 4 0 0 0-4-4zM4.9 6.3a1 1 0 0 1 1.4.3A9 9 0 0 0 5 11a7 7 0 0 0 14 0c0-1.6-.5-3.1-1.3-4.4a1 1 0 1 1 1.7-1.1A9 9 0 0 1 13 19.9V22h-2v-2.1A9 9 0 0 1 4.6 7.7a1 1 0 0 1 .3-1.4z"/></svg>';
+  I.lock = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/></svg>';
+  I.calendar = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 2a1 1 0 0 1 1 1v1h8V3a1 1 0 1 1 2 0v1h1a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h1V3a1 1 0 0 1 1-1zM4 10v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9zm2 2h4v4H6z"/></svg>';
+  I.send = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg>';
   I.forum = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H8l-4 3v-3a2 2 0 0 1-1-1.7V6a2 2 0 0 1 2-2zm16 4h1a2 2 0 0 1 2 2v7a2 2 0 0 1-1 1.7V22l-4-3h-5a2 2 0 0 1-2-2h7a2 2 0 0 0 2-2z"/></svg>';
 
   // ------------------------------------------------------------------ Hilfen
@@ -61,14 +68,18 @@
   }
   function dayLabel(d) { return d.getDate() + ". " + ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"][d.getMonth()] + " " + d.getFullYear(); }
   function loadUi() {
-    var d = { guild: "home", chat: null, view: "side", closed: {}, seen: {} };
+    var d = { guild: "home", chat: null, view: "side", closed: {}, seen: {}, folders: {} };
     try { var s = JSON.parse(localStorage.getItem("ascandir.discord.ui") || "null"); if (s) for (var k in d) if (s[k] != null) d[k] = s[k]; } catch (e) { }
     return d;
   }
   function saveUi() { try { localStorage.setItem("ascandir.discord.ui", JSON.stringify(ui)); } catch (e) { } }
   function isFav(id) { return !!(S && S.favorites.some(function (f) { return f.id === id; })); }
-  function guildById(id) { return S && S.guilds.filter(function (g) { return g.id === id; })[0]; }
+  function guildById(id) { return plugGuild(id) || (S && S.guilds.filter(function (g) { return g.id === id; })[0]); }
   function online() { return connected && S && S.status.code === "Online"; }
+  function plug() { return connected && P.connected && P.structure && P.live; }
+  function plugGuild(id) { return plug() && P.structure.guilds[id] ? { id: id, name: P.structure.guilds[id].name, icon: P.structure.guilds[id].icon } : null; }
+  function liveVoice(id) { return plug() ? (P.live.voice[id] || []) : null; }
+  function unreadOf(id) { return plug() ? P.live.unread[id] : null; }
   function setHtml(el, h) { if (el._h !== h) { el.innerHTML = h; el._h = h; } }
   function keepScroll(el, h) { if (el._h === h) return; var t = el.scrollTop; el.innerHTML = h; el._h = h; el.scrollTop = t; }
 
@@ -96,7 +107,7 @@
 
   function fetchGuild() {
     var g = ui.guild;
-    var go = online() && g && g !== "home" && (layout() !== "s" || ui.view === "side");
+    var go = online() && !plug() && g && g !== "home" && (layout() !== "s" || ui.view === "side");
     if (!go) return Promise.resolve();
     return getJSON("/guild?id=" + encodeURIComponent(g)).then(function (d) {
       if (ui.guild !== g) return;
@@ -108,6 +119,20 @@
   function pollGuild() {
     clearTimeout(guildTimer);
     fetchGuild().then(function () { clearTimeout(guildTimer); guildTimer = setTimeout(pollGuild, guildData[ui.guild] && guildData[ui.guild].loading ? 600 : 2500); });
+  }
+
+  function pollPlugin() {
+    (connected && !DEMO ? fetch(BASE + "/plugin?sv=" + P.sv + "&lv=" + P.lv, { cache: "no-store" }).then(function (r) { return r.json(); }) : DEMO ? Demo.plugin(P.sv, P.lv) : Promise.reject())
+      .then(function (d) {
+        var was = plug(), sChanged = false, lChanged = false;
+        P.connected = d.connected;
+        if (d.structure !== undefined) { P.structure = d.structure; P.sv = d.sv; sChanged = true; }
+        if (d.live !== undefined) { P.live = d.live; P.lv = d.lv; lChanged = true; }
+        if (!d.connected) { P.sv = -1; P.lv = -1; }
+        if (was !== !!plug() || sChanged) { renderAll(); return; }
+        if (lChanged) { renderServers(); renderSide(); renderChatHead(); renderCall(); }
+      }).catch(function () { })
+      .then(function () { setTimeout(pollPlugin, document.hidden ? 2000 : 500); });
   }
 
   function pollChat() {
@@ -157,7 +182,7 @@
 
   function renderOverlay() {
     var o = $("overlay");
-    if (online()) { o.hidden = true; return; }
+    if (online() || plug()) { o.hidden = true; return; }
     o.hidden = false;
     var title, text;
     if (!connected) { title = "Toolsuite nicht erreichbar"; text = esc("Läuft die Ascandir Xeneon Toolsuite und ist das Modul „Discord Sidekick“ installiert und eingeschaltet?"); }
@@ -171,8 +196,46 @@
   }
 
   // ---------- Serverleiste oben
+  function folderColor(c, a) { if (c == null) return null; return "rgba(" + ((c >> 16) & 255) + "," + ((c >> 8) & 255) + "," + (c & 255) + "," + a + ")"; }
+  function srvButton(id, callG) {
+    var g = P.structure.guilds[id]; if (!g) return "";
+    var u = P.live.unreadGuilds[id];
+    return '<button class="srv' + (ui.guild === id ? " on" : "") + '" data-act="guild" data-id="' + esc(id) + '" title="' + esc(g.name) + '">' +
+      (g.icon ? '<img src="' + esc(img(g.icon)) + '" alt="" />' : esc(initials(g.name))) +
+      (callG === id ? '<span class="vdot">' + I.speaker + "</span>" : "") +
+      (u && u.m ? '<span class="badge">' + u.m + "</span>" : "") + (u && u.u && !g.muted ? '<span class="pill"></span>' : "") + "</button>";
+  }
+  function renderServersPlugin() {
+    var callG = null;
+    if (P.live.myVoice) for (var gid in P.structure.channels) if (P.structure.channels[gid].some(function (c) { return c.id === P.live.myVoice; })) { callG = gid; break; }
+    var dmM = P.live.dms.reduce(function (a, d) { return a + (d.m || 0); }, 0);
+    var h = '<button class="srv home' + (ui.guild === "home" ? " on" : "") + '" data-act="guild" data-id="home" title="Direktnachrichten">' + I.home +
+      (dmM || (S && S.unread) ? '<span class="badge">' + (dmM || S.unread) + "</span>" : "") + '</button><span class="srvsep"></span>';
+    P.structure.tree.forEach(function (n) {
+      if (n.type === "guild") { h += srvButton(n.id, callG); return; }
+      var open = ui.folders && ui.folders[n.id] != null ? ui.folders[n.id] : n.expanded;
+      var fc = folderColor(n.color, 0.28) || "rgba(88,101,242,.22)", fcs = folderColor(n.color, 1) || "#9aa4ff";
+      var m = 0, unread = false, has = false;
+      n.guilds.forEach(function (id) { var u = P.live.unreadGuilds[id]; if (u) { m += u.m || 0; unread = unread || u.u; } if (id === ui.guild) has = true; });
+      if (open) {
+        h += '<div class="fgroup" style="--fc:' + fc + ";--fcs:" + fcs + '"><button class="fhead" data-act="folder" data-id="' + esc(n.id) + '" title="' + esc(n.name || "Ordner") + '">' + I.folder + "</button>";
+        n.guilds.forEach(function (id) { h += srvButton(id, callG); });
+        h += "</div>";
+      } else {
+        h += '<button class="folder" style="--fc:' + fc + '" data-act="folder" data-id="' + esc(n.id) + '" title="' + esc(n.name || "Ordner") + '">';
+        n.guilds.slice(0, 4).forEach(function (id) {
+          var g = P.structure.guilds[id] || {};
+          h += '<span class="mini" style="' + (g.icon ? "background-image:url('" + esc(img(g.icon)) + "')" : "") + '">' + (g.icon ? "" : esc(initials(g.name))) + "</span>";
+        });
+        h += (m ? '<span class="badge">' + m + "</span>" : "") + (unread && !has ? '<span class="pill"></span>' : "") + "</button>";
+      }
+    });
+    setHtml($("servers"), h);
+  }
+
   function renderServers() {
     var r = $("servers");
+    if (plug()) { renderServersPlugin(); return; }
     if (!S) { setHtml(r, ""); return; }
     var callG = S.call && S.call.guildId;
     var h = '<button class="srv home' + (ui.guild === "home" ? " on" : "") + '" data-act="guild" data-id="home" title="Start">' + I.home +
@@ -189,9 +252,10 @@
   function renderSide() {
     var head = $("sideHead"), body = $("sideBody");
     if (!S) { setHtml(head, ""); setHtml(body, ""); return; }
-    if (ui.guild === "home") { setHtml(head, '<span class="htitle">Start</span>'); keepScroll(body, homeHtml()); return; }
+    if (ui.guild === "home") { setHtml(head, '<span class="htitle">' + (plug() ? "Direktnachrichten" : "Start") + "</span>"); keepScroll(body, homeHtml()); return; }
+    if (plug()) { renderSidePlugin(head, body); return; }
     var g = guildById(ui.guild);
-    if (!g) { ui.guild = "home"; saveUi(); renderSide(); return; }
+    if (!g) { setHtml(head, '<span class="htitle"></span>'); keepScroll(body, '<div class="empty">Lade …</div>'); return; }
     setHtml(head, '<span class="htitle">' + esc(g.name) + "</span>" + I.chev.replace("<svg", '<svg class="hico" style="width:1rem;height:1rem"'));
     var d = guildData[g.id];
     if (!d || d.loading) { keepScroll(body, '<div class="empty">Lade Kanäle …</div>'); return; }
@@ -217,6 +281,66 @@
     }
     if (!h) h = '<div class="empty">Keine Kanäle sichtbar.</div>';
     keepScroll(body, h);
+  }
+
+  function chIcon(c) {
+    var ic = { text: I.hash, announce: I.megaphone, forum: I.forum, voice: I.speaker, stage: I.stage, thread: I.hash }[c.kind] || I.hash;
+    return '<span class="ico">' + ic + (c.locked ? I.lock.replace("<svg", '<svg class="lock"') : "") + "</span>";
+  }
+  function fmtDur(ms) { var s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); s = s % 60; return h ? h + ":" + pad(m) + ":" + pad(s) : m + ":" + pad(s); }
+
+  function renderSidePlugin(head, body) {
+    var gid = ui.guild, g = P.structure.guilds[gid];
+    if (!g) { ui.guild = "home"; saveUi(); renderSide(); return; }
+    setHtml(head, '<span class="htitle">' + esc(g.name) + "</span>" + I.chev.replace("<svg", '<svg class="hico" style="width:1rem;height:1rem"'));
+    var list = P.structure.channels[gid] || [];
+    var h = "";
+    if (g.events) h += '<div class="evrow">' + I.calendar + "<span>" + g.events + (g.events === 1 ? " Event" : " Events") + '</span></div><div class="evsep"></div>';
+    var closed = false, callId = P.live.myVoice;
+    list.forEach(function (c) {
+      if (c.kind === "cat") {
+        closed = ui.closed[c.id] != null ? !!ui.closed[c.id] : !!c.collapsed;
+        h += '<button class="cat' + (closed ? " closed" : "") + (c.muted ? " muted" : "") + '" data-act="cat" data-id="' + esc(c.id) + '" data-def="' + (c.collapsed ? 1 : 0) + '"><span class="cn">' + esc(c.name) + "</span>" + I.chev.replace("<svg", '<svg class="chev"') + "</button>";
+        return;
+      }
+      var un = unreadOf(c.id), voice = c.kind === "voice" || c.kind === "stage";
+      var members = voice ? (P.live.voice[c.id] || []) : [];
+      // Zugeklappt: wie im Client nur Ungelesenes, den offenen Kanal und Sprachkanäle mit Leuten zeigen
+      if (closed && c.id !== ui.chat && c.id !== callId && !(un && (un.u || un.m) && !c.muted) && !members.length) return;
+      if (c.kind === "thread") {
+        h += '<button class="ch thread' + (ui.chat === c.id ? " on" : "") + (un && un.u ? " unread" : "") + (c.muted ? " muted" : "") + '" data-act="chat" data-id="' + esc(c.id) + '"><span class="curve"></span><span class="name">' + esc(c.name) + "</span>" + (un && un.m ? '<span class="mbadge">' + un.m + "</span>" : "") + "</button>";
+        return;
+      }
+      if (voice) { h += voiceRowPlugin(c, gid, members, un); return; }
+      h += '<button class="ch' + (ui.chat === c.id ? " on" : "") + (un && un.u && !c.muted ? " unread" : "") + (c.muted ? " muted" : "") + '" data-act="chat" data-id="' + esc(c.id) + '">' + chIcon(c) +
+        '<span class="name">' + (c.emoji ? esc(c.emoji) + " " : "") + esc(c.name) + "</span>" + (un && un.m ? '<span class="mbadge">' + un.m + "</span>" : "") +
+        starHtml(c.id, c.name, gid, 0) + "</button>";
+    });
+    if (!h) h = '<div class="empty">Keine Kanäle sichtbar.</div>';
+    keepScroll(body, h);
+  }
+
+  function voiceRowPlugin(c, gid, members, un) {
+    var cur = P.live.myVoice === c.id;
+    var since = members.reduce(function (a, m) { return m.since && (!a || m.since < a) ? m.since : a; }, 0);
+    var h = '<button class="ch voice' + (cur ? " current" : "") + (expanded === c.id ? " on" : "") + (c.muted ? " muted" : "") + '" data-act="voice" data-id="' + esc(c.id) + '">' + chIcon(c) +
+      '<span class="name">' + (c.emoji ? esc(c.emoji) + " " : "") + esc(c.name) + "</span>" +
+      (since ? '<span class="timer" data-since="' + since + '">' + fmtDur(Date.now() - since) + "</span>" : "") +
+      (c.limit ? '<span class="sub limit">' + pad(members.length) + "/" + pad(c.limit) + "</span>" : "") +
+      starHtml(c.id, c.name, gid, 2) + "</button>";
+    if (expanded === c.id) {
+      h += '<div class="joinbar">' + (cur ? '<button class="btn stop" data-act="leave">' + I.leave + "Verlassen</button>"
+        : '<button class="btn go" data-act="join" data-id="' + esc(c.id) + '">' + I.speaker + (P.live.myVoice ? "Wechseln" : "Beitreten") + "</button>") + "</div>";
+    }
+    if (members.length) {
+      h += '<div class="vmembers">';
+      members.forEach(function (m) {
+        h += '<div class="vm' + (m.speaking ? " speak" : "") + '">' + av(m.avatar, "", m.speaking) + '<span class="n">' + esc(m.name) + "</span>" +
+          '<span class="st">' + (m.stream ? '<span class="live-tag">LIVE</span>' : "") + stateIcons(m) + "</span></div>";
+      });
+      h += "</div>";
+    }
+    return h;
   }
 
   function starHtml(id, name, gid, type) {
@@ -272,7 +396,13 @@
         else h += textRow({ id: f.id, name: f.name, sub: sub, type: f.type }, g, f.type === 1 ? f.icon : null);
       });
     }
-    if (S.recent.length) {
+    if (plug() && P.live.dms.length) {
+      h += '<div class="cat plain">Direktnachrichten</div>';
+      P.live.dms.forEach(function (d) {
+        h += '<button class="ch' + (ui.chat === d.id ? " on" : "") + (d.u ? " unread" : "") + '" data-act="chat" data-id="' + esc(d.id) + '">' + (d.icon ? av(d.icon) : '<span class="ico">' + I.users + "</span>") +
+          '<span class="name">' + esc(d.name) + "</span>" + (d.m ? '<span class="mbadge">' + d.m + "</span>" : "") + starHtml(d.id, d.name, "", 1) + "</button>";
+      });
+    } else if (S.recent.length) {
       h += '<div class="cat plain">Direktnachrichten</div>';
       S.recent.slice(0, 12).forEach(function (f) { h += textRow({ id: f.id, name: f.name, type: f.type }, null, f.icon || null); });
     }
@@ -302,8 +432,8 @@
       list.unshift({ id: ui.chat, name: chat && chat.id === ui.chat ? chat.name : "…", type: chat && chat.id === ui.chat ? chat.type : 0 });
     var h = '<button class="ctab' + (ui.chat === MENTIONS ? " on" : "") + '" data-act="chat" data-id="' + MENTIONS + '">' + I.at + "<span>Erwähnungen</span>" + (S.unread ? '<span class="badge">' + S.unread + "</span>" : "") + "</button>";
     list.forEach(function (f) {
-      var dm = f.type === 1 || f.type === 3;
-      h += '<button class="ctab' + (ui.chat === f.id ? " on" : "") + '" data-act="chat" data-id="' + esc(f.id) + '">' + (dm && f.icon ? av(f.icon) : (dm ? I.chat : I.hash)) + "<span>" + esc(f.name || "…") + "</span></button>";
+      var dm = f.type === 1 || f.type === 3, un = unreadOf(f.id);
+      h += '<button class="ctab' + (ui.chat === f.id ? " on" : "") + '" data-act="chat" data-id="' + esc(f.id) + '">' + (dm && f.icon ? av(f.icon) : (dm ? I.chat : I.hash)) + "<span>" + esc(f.name || "…") + "</span>" + (un && un.m ? '<span class="badge">' + un.m + "</span>" : "") + "</button>";
     });
     return h;
   }
@@ -381,7 +511,16 @@
       setHtml(foot, ""); return;
     }
     if (!chat || chat.id !== ui.chat) { setHtml(body, '<div class="empty">Lade Nachrichten …</div>'); return; }
-    setHtml(foot, '<div class="readonly"><span>Nachricht an ' + (chat.type === 1 || chat.type === 3 ? "@" : "#") + esc(chat.name || "") + ' – schreiben geht nur in Discord</span><button class="btn" data-act="open" data-id="' + esc(chat.id) + '">' + I.open + "In Discord</button></div>");
+    if (plug()) {
+      if (!foot.querySelector(".composer") || foot._chat !== chat.id) {
+        foot._h = null; foot._chat = chat.id;
+        foot.innerHTML = '<form class="composer" data-chat="' + esc(chat.id) + '"><input type="text" maxlength="2000" placeholder="Nachricht an ' + (chat.type === 1 || chat.type === 3 ? "@" : "#") + esc(chat.name || "") + '" />' +
+          '<button class="send" type="submit" title="Senden">' + I.send + "</button></form>";
+      }
+    } else {
+      foot._chat = null;
+      setHtml(foot, '<div class="readonly"><span>Nachricht an ' + (chat.type === 1 || chat.type === 3 ? "@" : "#") + esc(chat.name || "") + ' – schreiben geht mit dem Vencord-Begleitplugin</span><button class="btn" data-act="open" data-id="' + esc(chat.id) + '">' + I.open + "In Discord</button></div>");
+    }
     var h = '<div class="spacer"></div>';
     if (chat.error) h += '<div class="empty">' + esc(chat.error) + "</div>";
     else if (!chat.messages.length) h += '<div class="empty">Keine Nachrichten (oder Discord gibt für diesen Kanal keine heraus).</div>';
@@ -422,6 +561,11 @@
     var head = $("callHead"), body = $("callBody"), ctl = $("callCtl");
     if (!S) { setHtml(head, ""); setHtml(body, ""); setHtml(ctl, ""); return; }
     var c = S.call;
+    if (c && plug() && P.live.voice[c.id]) {
+      var lv = {}; P.live.voice[c.id].forEach(function (m) { lv[m.id] = m; });
+      c = JSON.parse(JSON.stringify(c));
+      c.members.forEach(function (m) { if (lv[m.id] && lv[m.id].speaking) m.speaking = true; });
+    }
     setHtml(head, c ? '<span class="hico" style="color:var(--green)">' + I.speaker + '</span><span class="htitle">' + esc(c.name) + (c.guildName ? ' <span class="hsub">· ' + esc(c.guildName) + "</span>" : "") + '</span><span class="hsub">' + c.members.length + "</span>" : '<span class="htitle">Kein Call</span>');
     var h;
     if (!c) {
@@ -529,7 +673,16 @@
         renderServers(); renderSide();
         if (layout() === "s") setView("side"); else pollGuild();
         break;
-      case "cat": ui.closed[id] = !ui.closed[id]; if (!ui.closed[id]) delete ui.closed[id]; saveUi(); renderSide(); break;
+      case "cat": {
+        var def = el.getAttribute("data-def") === "1";
+        var now = ui.closed[id] != null ? !!ui.closed[id] : def;
+        ui.closed[id] = !now; saveUi(); renderSide(); break;
+      }
+      case "folder": {
+        var node = plug() && P.structure.tree.filter(function (n) { return n.id === id; })[0];
+        var open = ui.folders && ui.folders[id] != null ? ui.folders[id] : (node && node.expanded);
+        ui.folders = ui.folders || {}; ui.folders[id] = !open; saveUi(); renderServers(); break;
+      }
       case "chat": case "note": openChat(id); break;
       case "voice": expanded = expanded === id ? null : id; renderSide(); break;
       case "join":
@@ -575,6 +728,23 @@
   document.addEventListener("pointerup", endPress);
   document.addEventListener("pointercancel", function () { if (press) { clearTimeout(press.timer); press.el.classList.remove("holding"); if (press.ptt) act({ do: "mute" }); press = null; } });
 
+  document.addEventListener("submit", function (e) {
+    var f = e.target.closest(".composer"); if (!f) return;
+    e.preventDefault();
+    var input = f.querySelector("input"), btn = f.querySelector(".send"), text = input.value;
+    if (!text.trim() || btn.disabled) return;
+    btn.disabled = true;
+    act({ do: "send", id: f.getAttribute("data-chat"), content: text }).then(function (r) {
+      btn.disabled = false;
+      if (r && r.ok) { input.value = ""; var b = $("chatBody"); b.scrollTop = b.scrollHeight; }
+    });
+  });
+
+  setInterval(function () {
+    var ts = document.querySelectorAll(".timer[data-since]"), now = Date.now();
+    for (var i = 0; i < ts.length; i++) ts[i].textContent = fmtDur(now - Number(ts[i].getAttribute("data-since")));
+  }, 1000);
+
   window.addEventListener("resize", function () { applyLayout(); renderTabs(); });
 
   // ------------------------------------------------------------------ Einstellungen aus iCUE
@@ -602,7 +772,7 @@
     r.setProperty("--bg-alpha", (settings.bgOpacity / 100).toFixed(2));
     r.fontSize = (16 * settings.uiScale / 100).toFixed(2) + "px";
     renderAll();
-    if (!started) { started = true; pollState(); pollGuild(); pollChat(); }
+    if (!started) { started = true; pollState(); pollGuild(); pollChat(); pollPlugin(); }
   }
 
   window.Sidekick = { applySettings: applySettings };
@@ -661,7 +831,39 @@
     ];
     var guilds = { g1: [{ id: "c9", name: "TEXTKANÄLE", kind: "cat" }, { id: "t9", name: "allgemein", kind: "text" }, { id: "c8", name: "SPRACHKANÄLE", kind: "cat" }, { id: "v9", name: "Taverne", kind: "voice", members: [] }], g2: g2 };
     function ok(x) { return new Promise(function (r) { setTimeout(function () { r(x); }, 30); }); }
+    // Daten wie vom Vencord-Begleitplugin
+    var gg = [
+      { id: "w1", name: "👋Willkommen", kind: "cat" }, { id: "x1", name: "Neue-Mitglieder", kind: "text", muted: true },
+      { id: "w2", name: "📜Informationsbrett", kind: "cat" }, { id: "x2", name: "Linksammlung", kind: "text" }, { id: "x3", name: "Hall-of-Fame", kind: "text" },
+      { id: "w3", name: "⛺Camp", kind: "cat" }, { id: "x4", name: "Kundmachungen", kind: "text" }, { id: "x5", name: "Lagerfeuer", kind: "text" },
+      { id: "y1", name: "Am Lagerfeuer 1", kind: "voice" }, { id: "y2", name: "Am Lagerfeuer 2", kind: "voice" }, { id: "y3", name: "Schlafsack", kind: "voice" },
+      { id: "y4", name: "Homeoffice", kind: "voice" }, { id: "y5", name: "Wichtige geheime Dinge", kind: "voice", locked: true },
+      { id: "w4", name: "💭Foren", kind: "cat" }, { id: "x6", name: "Allgemein", kind: "forum" }, { id: "z1", name: "Modulvorschläge / Ideen für Foundry", kind: "thread", parent: "x6" }, { id: "x7", name: "Worldbuilding", kind: "forum" },
+      { id: "w5", name: "⚔️Oneshots", kind: "cat" }, { id: "x8", name: "Info", kind: "text" }, { id: "x9", name: "hub-npcs", kind: "forum" }, { id: "x10", name: "Terminabsprache", kind: "text" },
+      { id: "x11", name: "Oneshot-Allgemein", kind: "text" }, { id: "y6", name: "Oneshot Spieltisch", kind: "voice" },
+      { id: "w6", name: "🍂Die Erneuerung", kind: "cat", collapsed: false }, { id: "x12", name: "Info", kind: "text", locked: true }
+    ];
+    var kb = g2.map(function (c) { var o = { id: c.id, name: c.name, kind: c.kind }; if (c.limit) o.limit = c.limit; return o; });
+    var pStructure = {
+      me: { id: "5", name: "Tim", avatar: cdn + "4.png" },
+      tree: [{ type: "guild", id: "g1" }, { type: "folder", id: "f1", name: "D&D", color: 5793266, expanded: false, guilds: ["g6", "g3", "g4"] },
+        { type: "folder", id: "f2", name: "Star Citizen", color: 3447003, expanded: true, guilds: ["g2", "g5", "g7"] }, { type: "guild", id: "g8" }],
+      guilds: { g1: { name: "Ascandir D&D", icon: "", events: 0 }, g2: { name: "Kerberos", icon: "", events: 0 }, g3: { name: "WoW Forever", icon: "" }, g4: { name: "Delta", icon: "" },
+        g5: { name: "ISFA", icon: "" }, g6: { name: "Gooner Goblinz", icon: "", events: 2 }, g7: { name: "Infinity", icon: "" }, g8: { name: "Golden Knights", icon: "" } },
+      channels: { g6: gg, g2: kb, g1: guilds.g1, g3: [], g4: [], g5: [], g7: [], g8: [] }
+    };
+    function pLive() {
+      var mem = st.call ? st.call.members.map(function (m) { return { id: m.id, name: m.name, avatar: m.avatar, selfMute: m.selfMute, selfDeaf: m.selfDeaf, stream: m.stream, speaking: m.speaking, since: now - 8 * 60000 - 30000 }; }) : [];
+      var v = { y1: [P0(6, now - 3 * 3600000 - 50 * 60000), P0(7, now - 3 * 3600000)], v7: [P0(6, now - 4 * 3600000), P0(7, now - 4 * 3600000), P0(3, now - 3600000)] };
+      if (st.call) v[st.call.id] = mem;
+      return { unreadGuilds: { g6: { u: true, m: 0 }, g5: { u: true, m: 2 }, g2: { u: true, m: 1 } }, unread: { x2: { u: true, m: 0 }, x5: { u: true, m: 1 }, z1: { u: true, m: 0 }, t1: { u: true, m: 1 } }, voice: v,
+        dms: [{ id: "dm1", name: "Joscha", icon: cdn + "1.png", type: 1, u: true, m: 1 }, { id: "dm2", name: "Laurent", icon: cdn + "0.png", type: 1 }, { id: "dm3", name: "D&D-Runde", icon: "", type: 3 }],
+        selectedGuild: "g6", selectedChannel: "x5", myVoice: st.call ? st.call.id : null };
+    }
+    function P0(i, since) { var p = people[i]; return { id: p[0], name: p[1], avatar: cdn + p[2] + ".png", since: since }; }
+    var plv = 0;
     return {
+      plugin: function (sv, lv) { plv++; return ok({ connected: true, sv: 1, lv: plv, structure: sv === 1 ? undefined : pStructure, live: pLive() }); },
       get: function (path) {
         var q = function (k) { var m = path.match(new RegExp("[?&]" + k + "=([^&]*)")); return m ? decodeURIComponent(m[1]) : null; };
         if (path.indexOf("/state") === 0) return ok(q("v") == st.v ? { same: true } : JSON.parse(JSON.stringify(st)));

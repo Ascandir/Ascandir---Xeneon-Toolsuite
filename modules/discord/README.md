@@ -20,6 +20,21 @@ Discord auf der **Corsair Xeneon Edge**, als Modul der Ascandir Xeneon Toolsuite
 
 Nicht möglich, weil Discords lokale Schnittstelle es nicht erlaubt: Nachrichten schreiben, Bildschirm teilen, Soundboard und eine Liste aller Direktnachrichten.
 
+## Vencord-Begleitplugin (für die Ansicht wie im Client)
+
+Discords offizielle Schnittstelle gibt Server-Ordner, die Reihenfolge der Serverleiste, Kategorien, Threads, Ungelesenes und die Liste der Direktnachrichten nicht heraus. Das Begleitplugin **AscandirSidekick** läuft in Vencord und schickt genau das an die Toolsuite. Dann zeigt das Widget:
+
+- die Serverleiste mit **Ordnern** (Farbe, auf-/zuklappbar) in deiner Reihenfolge
+- die **Kanalliste 1:1 wie im Client**: Kategorien mit Spacern und Emojis, zugeklappte Kategorien, Threads unter Foren, Events-Zeile, Schloss an privaten Kanälen, stummgeschaltete Kanäle abgedunkelt
+- **Ungelesenes** (weiß und fett mit Strich) und **Erwähnungen** (rote Zahl) an Servern, Ordnern, Kanälen und Direktnachrichten
+- **Timer** an Sprachkanälen (wie lange schon jemand drin ist) und wer gerade spricht – auf allen Servern
+- deine **echten Direktnachrichten** in Discords Reihenfolge
+- ein **Eingabefeld**: Nachrichten direkt vom Widget schreiben
+
+Einrichten: Toolsuite → Discord Sidekick → **Einrichten**. Die Toolsuite baut Vencord mit dem Plugin aus dem offiziellen Quellcode (Node.js wird bei Bedarf in den Toolsuite-Ordner geladen) und hängt es mit dem offiziellen Vencord-Installer in Discord ein. Discord startet dabei einmal neu. Vencord-Einstellungen, Plugins und Themes bleiben erhalten. Alles Weitere liegt unter `data\discord\vencord`. Neue Vencord-Versionen und Plugin-Updates meldet die Toolsuite, **Aktualisieren** baut neu. **Zurück zum normalen Vencord** hängt wieder das offizielle Vencord ohne Plugin ein.
+
+Hinweis: Client-Mods wie Vencord verstoßen offiziell gegen Discords Nutzungsbedingungen.
+
 ## Einrichtung
 
 1. In der Toolsuite unter **Module & Updates** bei „Discord Sidekick“ auf **Installieren** klicken. Danach öffnet sich der Widget-Import in iCUE.
