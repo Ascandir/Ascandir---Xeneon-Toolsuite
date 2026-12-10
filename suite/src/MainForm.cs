@@ -424,7 +424,7 @@ namespace Ascandir.Toolsuite
             if (busy) return;
             if (mgr.CatalogError != null) info.Text = "Online-Katalog nicht erreichbar: " + mgr.CatalogError;
             else if (mgr.Catalog == null) info.Text = "Noch nicht nach Updates gesucht.";
-            else info.Text = (n == 0 ? "Alles aktuell" : n + (n == 1 ? " Update verfügbar" : " Updates verfügbar")) + "  ·  geprüft " + mgr.Catalog.Fetched.ToString("HH:mm");
+            else info.Text = (n == 0 ? (mgr.Modules.Count == 0 ? "Katalog geladen" : "Alles aktuell") : n + (n == 1 ? " Update verfügbar" : " Updates verfügbar")) + "  ·  geprüft " + mgr.Catalog.Fetched.ToString("HH:mm");
         }
 
         public void RefreshStatus() { foreach (var c in byId.Values) c.RefreshStatusOnly(); }
@@ -460,6 +460,7 @@ namespace Ascandir.Toolsuite
                 buttons.Anchor = AnchorStyles.Top | AnchorStyles.Right;
                 bar.Anchor = AnchorStyles.Bottom | AnchorStyles.Right; bar.Size = new Size(220, 14); bar.Visible = false;
                 Controls.AddRange(new Control[] { title, meta, desc, status, buttons, bar });
+                desc.BringToFront();
                 Resize += (s, e) => Layout1();
             }
 
