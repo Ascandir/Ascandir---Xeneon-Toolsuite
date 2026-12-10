@@ -189,8 +189,8 @@
     return { t: txt(r.title), s: [txt(r.subtitle), txt(r.straplineTextOne), txt(r.secondSubtitle)].filter(Boolean).join(" • "),
              img: bigThumb(r.thumbnail || r.foregroundThumbnail || r), play: play, shuffle: shuffle };
   }
-  function parsePage(json) {
-    var res = { header: null, shelves: [], chips: [], cont: null, items: [] };
+  function parsePage(json, browseId) {
+    var res = { header: null, shelves: [], chips: [], cont: null, items: [] }, loose = null;
     (function walk(x, d) {
       if (!x || typeof x !== "object" || d > 30) return;
       if (Array.isArray(x)) { x.forEach(function (v) { walk(v, d + 1); }); return; }
@@ -198,6 +198,13 @@
         var v = x[k];
         if (SHELF_KEYS.indexOf(k) >= 0) { var s = parseShelf(k, v); if (s) res.shelves.push(s); continue; }
         if (HEADER_KEYS.indexOf(k) >= 0) { if (!res.header) res.header = parseHeader(k, v); continue; }
+        if (k === "itemSectionRenderer" && v && Array.isArray(v.contents)) {
+          var li = itemsOf(v.contents);
+          if (li.length) {
+            if (!loose) { loose = { t: "Ergebnisse", items: [], more: null, cont: null, style: "list" }; res.shelves.push(loose); }
+            loose.items = loose.items.concat(li);
+          }
+        }
         if (k === "chipCloudChipRenderer") {
           var ce = ep(v.navigationEndpoint);
           if (ce) res.chips.push({ t: txt(v.text), ep: ce, sel: !!v.isSelected });
@@ -214,6 +221,16 @@
         if (typeof v === "object" && k !== "frameworkUpdates" && k !== "responseContext" && k !== "trackingParams" && k !== "menu") walk(v, d + 1);
       }
     })(json, 0);
+    // Abspielen/Zufall für Seiten, deren Knopf YouTube nur intern verknüpft (Playlists, Alben)
+    if (res.header && (!res.header.play || !res.header.shuffle)) {
+      var pid = browseId && /^VL/.test(browseId) ? browseId.slice(2) : null, first = null;
+      res.shelves.some(function (sh) { return sh.items.some(function (it) { var w = it.play && it.play.watchEndpoint; if (w && w.videoId) { first = w; return true; } return false; }); });
+      if (!pid && first && first.playlistId) pid = first.playlistId;
+      if (pid) {
+        if (!res.header.play) res.header.play = first ? { watchEndpoint: { videoId: first.videoId, playlistId: pid } } : { watchPlaylistEndpoint: { playlistId: pid } };
+        if (!res.header.shuffle) res.header.shuffle = { watchPlaylistEndpoint: { playlistId: pid, params: "wAEB8gECKAE%3D" } };
+      }
+    }
     return res;
   }
 
@@ -339,7 +356,7 @@
     state: function () { return state(); },
     browse: async function (a) {
       var body = { browseId: a.browseId }; if (a.params) body.params = a.params;
-      return parsePage(await api("browse", body));
+      return parsePage(await api("browse", body), a.browseId);
     },
     cont: async function (a) {
       var j = await api("browse", { continuation: a.token });
