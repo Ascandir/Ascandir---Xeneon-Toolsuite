@@ -354,10 +354,11 @@
   function layout() {
     var w = innerWidth, h = innerHeight;
     var ratio = w / h;
-    var mode = h < 230 ? "tiny" : ratio >= 2.6 ? "ultrawide" : ratio >= 1.45 ? "wide" : "tall";
+    var mode = h < 230 ? "tiny" : (h < 470 && ratio >= 1.5) ? "compact" : ratio >= 2.6 ? "ultrawide" : ratio >= 1.45 ? "wide" : "tall";
     document.body.dataset.mode = mode;
     var base = Math.max(9, Math.min(h / 696 * 16, w / 600 * 16));
     if (mode === "tiny") base = Math.max(9, Math.min(h / 180 * 15, w / 520 * 15));
+    if (mode === "compact") base = Math.max(9, Math.min(h / 344 * 13.5, w / 840 * 13.5));
     document.documentElement.style.fontSize = (base * settings.uiScale / 100).toFixed(2) + "px";
   }
 
@@ -440,7 +441,27 @@
     return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/></svg>';
   }
 
+  function renderAgendaCompact(list, hero, now) {
+    var items = list.filter(function (ev) { return ev !== hero; });
+    var el = $("agenda");
+    if (!items.length) {
+      el.innerHTML = state.sources.length && state.lastOk ? '<div class="agenda-empty">Danach ist erstmal frei. ✦</div>' : "";
+      return;
+    }
+    el.innerHTML = items.map(function (ev) {
+      var running = !ev.allDay && ev.start <= now;
+      var d = dayDiff(Math.max(ev.start, startOfDay(now)), now);
+      var day = d === 0 ? "Heute" : d === 1 ? "Morgen" : cleanDay(fDayShort.format(new Date(ev.start))).replace(/\s\S+$/, "").replace(",", "");
+      var t = ev.allDay ? (Math.round((ev.end - ev.start) / DAY) > 1 ? timeRange(ev, now) : "Ganztags") : time(ev.start) + (ev.end > ev.start ? "–" + time(ev.end) : "");
+      return '<div class="crow' + (running ? " running" : "") + (d === 0 ? " today" : "") + '" style="--ev:' + (ev.color || "var(--accent)") + '">' +
+        '<div class="crow-when"><span class="crow-day">' + esc(day) + '</span><span class="crow-time">' + esc(t) + '</span></div>' +
+        '<div class="crow-body"><div class="crow-title">' + (running ? '<span class="live-dot"></span>' : "") + esc(ev.title) + '</div>' +
+        (ev.location ? '<div class="crow-loc">' + esc(ev.location) + '</div>' : "") + '</div></div>';
+    }).join("");
+  }
+
   function renderAgenda(list, hero, now) {
+    if (document.body.dataset.mode === "compact") return renderAgendaCompact(list, hero, now);
     var groups = [], map = {};
     list.forEach(function (ev) {
       if (ev === hero) return;
@@ -504,7 +525,7 @@
   // ---------- Start ----------
   window.addEventListener("resize", function () { layout(); render(); });
   // Antippen von Kopf- oder Fußzeile lädt sofort neu (Touchscreen der Edge)
-  ["top", "status"].forEach(function (id) {
+  ["top", "status", "hero"].forEach(function (id) {
     var el = $(id);
     if (el) el.addEventListener("click", function () { if (!state.loading) refresh(); });
   });

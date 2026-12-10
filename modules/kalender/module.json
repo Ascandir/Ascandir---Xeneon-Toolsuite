@@ -4,7 +4,11 @@
   "version": "from-widget",
   "type": "widget",
   "description": "iCUE-Widget mit den nächsten Terminen aus einem öffentlichen Google-Kalender (oder einer anderen .ics-Adresse) samt Countdown. Einstellungen in iCUE: Kalender-URL, Zeitraum, Farben.",
-  "notes": "Jetzt über die Toolsuite installier- und aktualisierbar.",
-  "widget_sources": { "Ascandir Kalender.icuewidget": "widget" },
-  "widgets": ["Ascandir Kalender.icuewidget"]
+  "notes": "Neues kompaktes Layout für Größe S, Aktualisierung jede Minute (einstellbar ab 1 Min), Antippen lädt sofort neu, Apps-Script-Unterstützung.",
+  "widget_sources": {
+    "Ascandir Kalender.icuewidget": "widget"
+  },
+  "widgets": [
+    "Ascandir Kalender.icuewidget"
+  ]
 }
