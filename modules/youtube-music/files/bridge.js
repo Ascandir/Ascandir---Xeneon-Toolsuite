@@ -277,13 +277,18 @@
     return true;
   }
   function seek(sec) { var p = player(); if (p && p.seekTo) p.seekTo(Math.max(0, Number(sec) || 0), true); return true; }
+  // Lautstärke über den Regler der Seite: YouTube Music rechnet ihn selbst in eine Kurve um und merkt ihn sich
+  function volSlider() { return document.querySelector("ytmusic-player-bar #volume-slider"); }
   function setVolume(v) {
     v = Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
     var p = player(); if (!p) return false;
-    p.setVolume(v); if (v > 0 && p.isMuted && p.isMuted()) p.unMute();
-    // Lautstärke-Regler der Seite nachziehen, damit YouTube Music sie sich merkt
-    var sl = document.querySelector("ytmusic-player-bar #volume-slider");
-    if (sl) { try { sl.value = v; sl.dispatchEvent(new CustomEvent("value-change", { bubbles: true })); sl.dispatchEvent(new Event("change", { bubbles: true })); } catch (e) { } }
+    var sl = volSlider();
+    if (sl) {
+      sl.value = v;
+      sl.dispatchEvent(new CustomEvent("value-change", { bubbles: true }));
+      sl.dispatchEvent(new Event("change", { bubbles: true }));
+    } else p.setVolume(v);
+    if (v > 0 && p.isMuted && p.isMuted()) p.unMute();
     return true;
   }
   function like(kind) {
@@ -335,7 +340,7 @@
       vid: vd.video_id || "", t: (md && md.title) || vd.title || "", a: (md && md.artist) || vd.author || "", al: (md && md.album) || "",
       img: art, playing: st === 1 || st === 3, buffering: st === 3, ended: st === 0,
       pos: p && p.getCurrentTime ? Math.round(p.getCurrentTime() * 10) / 10 : 0, dur: p && p.getDuration ? Math.round(p.getDuration()) : 0,
-      vol: p && p.getVolume ? p.getVolume() : 100, muted: !!(p && p.isMuted && p.isMuted()),
+      vol: volSlider() ? Number(volSlider().value) : (p && p.getVolume ? p.getVolume() : 100), muted: !!(p && p.isMuted && p.isMuted()),
       like: lb ? lb.getAttribute("like-status") || "INDIFFERENT" : "INDIFFERENT",
       repeat: b ? (b.getAttribute("repeat-mode") || b.repeatMode || "NONE") : "NONE",
       shuffle: !!(shuffleEl && (shuffleEl.classList.contains("style-default-active") || shuffleEl.getAttribute("aria-pressed") === "true")),
