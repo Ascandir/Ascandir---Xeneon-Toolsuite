@@ -37,7 +37,7 @@
       "type": "module",
       "description": "Widget „WoW Forever“ (Charakter, Taschen, Karte, Damage-Meter, Quests) samt Begleit-App und Ingame-Addon. Die Begleit-App läuft jetzt in der Toolsuite.",
       "notes": "Begleit-App jetzt in der Toolsuite (kein eigenes Tray-Symbol mehr). Addon wird automatisch aktuell gehalten.",
-      "repo": "https://github.com/Ascandir/Ascandir---WoW-Forever---Xeneon-Edge-Addon",
+      "repo": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/tree/main/modules/wow-forever",
       "url": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/releases/download/wow-forever-v3.7.1/wow-forever-3.7.1.zip",
       "sha256": "03467b87a7120e41b5c08117e30bfc08f39c614fa19e76a0df692df7057d1fc6",
       "size": 127086
