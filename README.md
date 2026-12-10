@@ -32,7 +32,7 @@ Hast du vorher die Begleit-App **„Ascandir Xeneon Edge“** oder den **„Edge
 - Die Toolsuite sucht beim Start und danach alle 6 Stunden nach neuen Versionen. Gibt es welche, erscheint eine Sprechblase am Tray-Symbol und eine Zahl bei **Module & Updates**.
 - **Aktualisieren** lädt das Modul herunter und prüft die Prüfsumme. Ein Modul, das gerade läuft, wird beim nächsten Neustart der Toolsuite ersetzt. Der gelbe Balken oben bietet dafür **Jetzt neu starten** an.
 - Unter **Toolsuite** kannst du einstellen, dass Modul-Updates automatisch heruntergeladen werden.
-- Auch die Toolsuite selbst aktualisiert sich über **Module & Updates**: Der Installer läuft still und startet sie danach neu.
+- **Die Toolsuite selbst aktualisierst du mit einem Klick**: in der obersten Karte unter **Module & Updates**, unter **Toolsuite** („Auf X aktualisieren“) oder über den gelben Hinweis unten links. Sie lädt die neue Version, beendet sich kurz und startet von selbst neu. Ordner und Daten bleiben dabei, wo sie sind.
 
 Deinstallieren: Windows-Einstellungen → Apps → „Ascandir Xeneon Toolsuite“.
 

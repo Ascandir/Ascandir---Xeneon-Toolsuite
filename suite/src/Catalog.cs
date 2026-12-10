@@ -151,8 +151,23 @@ namespace Ascandir.Toolsuite
             return wc;
         }
 
+        /// <summary>Über die GitHub-API ist die Liste sofort aktuell (raw.githubusercontent.com hält sie bis zu 5 Minuten im Cache).</summary>
+        public const string ApiFeedUrl = "https://api.github.com/repos/Ascandir/Ascandir---Xeneon-Toolsuite/contents/modules.json?ref=main";
+
         public static RemoteCatalog FetchCatalog()
         {
+            try
+            {
+                using (var wc = Client())
+                {
+                    wc.Headers[HttpRequestHeader.Accept] = "application/vnd.github.raw+json";
+                    return RemoteCatalog.Parse(wc.DownloadString(ApiFeedUrl));
+                }
+            }
+            catch (Exception e)
+            {
+                Log.Write("Toolsuite", "GitHub-API nicht erreichbar (" + e.Message + "), nehme Ausweichadresse.");
+            }
             using (var wc = Client())
             {
                 wc.Headers[HttpRequestHeader.CacheControl] = "no-cache";

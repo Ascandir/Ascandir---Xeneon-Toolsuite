@@ -14,9 +14,9 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Ascandir Xeneon Toolsuite")]
 [assembly: AssemblyCompany("Ascandir")]
 [assembly: AssemblyCopyright("Ascandir")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
-[assembly: AssemblyInformationalVersion("1.1.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
+[assembly: AssemblyInformationalVersion("1.2.0")]
 
 namespace Ascandir.Toolsuite
 {
@@ -266,6 +266,7 @@ namespace Ascandir.Toolsuite
             if (c == null || string.IsNullOrEmpty(c.SuiteUrl)) return;
             if (ask && MessageBox.Show("Toolsuite auf Version " + c.SuiteVersion + " aktualisieren?\n\nDie Toolsuite wird dafür kurz beendet und startet danach von selbst neu.",
                 Name, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            try { tray.ShowBalloonTip(4000, "Toolsuite-Update", "Version " + c.SuiteVersion + " wird heruntergeladen – die Toolsuite startet gleich neu.", ToolTipIcon.Info); } catch { }
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 try
