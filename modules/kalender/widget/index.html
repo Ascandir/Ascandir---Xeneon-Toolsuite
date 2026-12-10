@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>tr('Ascandir Calendar')</title>
+  <link rel="icon" href="resources/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles/main.css" />
+  <meta name="x-icue-widget-preview" content="resources/preview.png" />
+  <meta name="x-icue-property" content="calendarUrl" data-label="tr('Calendar URL')" data-type="textfield" data-default="'https://calendar.google.com/calendar/embed?src=474ba8153294e96ab87c52d44cb6fd75ee1bf9e9956198d05b7db5fab04ee5ad%40group.calendar.google.com&amp;ctz=Europe%2FBerlin'" />
+  <meta name="x-icue-property" content="apiKey" data-label="tr('Google API key')" data-type="textfield" data-default="''" />
+  <meta name="x-icue-property" content="daysAhead" data-label="tr('Days ahead')" data-type="slider" data-default="14" data-min="1" data-max="60" data-step="1" data-unit-label="tr(' days')" />
+  <meta name="x-icue-property" content="refreshMinutes" data-label="tr('Refresh every')" data-type="slider" data-default="1" data-min="1" data-max="60" data-step="1" data-unit-label="' min'" />
+  <meta name="x-icue-property" content="showLocation" data-label="tr('Show location')" data-type="switch" data-default="true" />
+  <meta name="x-icue-property" content="useProxy" data-label="tr('Proxy fallback')" data-type="switch" data-default="true" />
+  <meta name="x-icue-property" content="accentColor" data-label="tr('Accent color')" data-type="color" data-default="'#7c9cff'" />
+  <meta name="x-icue-property" content="bgOpacity" data-label="tr('Background opacity')" data-type="slider" data-default="88" data-min="0" data-max="100" data-step="1" data-unit-label="'%'" />
+  <meta name="x-icue-property" content="uiScale" data-label="tr('Text size')" data-type="slider" data-default="100" data-min="70" data-max="150" data-step="5" data-unit-label="'%'" />
+  <script id="x-icue-groups" type="application/json">
+[
+  { "title": "tr('Ascandir Calendar')", "properties": ["calendarUrl", "apiKey", "daysAhead", "refreshMinutes", "showLocation", "useProxy"] },
+  { "title": "tr('Appearance')", "properties": ["accentColor", "bgOpacity", "uiScale"] }
+]
+  </script>
+</head>
+<body data-mode="wide">
+  <div id="app">
+    <div id="top">
+      <div class="brand">
+        <svg class="brand-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+        <span id="calName">Kalender</span>
+      </div>
+      <div class="now"><span id="date"></span><span id="clock"></span></div>
+    </div>
+    <main id="main">
+      <section id="hero"></section>
+      <section id="agenda"></section>
+    </main>
+    <footer><span id="status" class="status"></span></footer>
+  </div>
+
+  <script src="scripts/ics.js"></script>
+  <script src="scripts/app.js"></script>
+  <script>
+    icueEvents = {
+      onICUEInitialized: function (payload) { AscCal.applySettings(payload && payload.settings); },
+      onDataUpdated: function (payload) { AscCal.applySettings(payload && payload.settings); }
+    };
+    if (typeof iCUE_initialized !== "undefined" && iCUE_initialized) {
+      AscCal.applySettings();
+    } else {
+      // Browser-Vorschau ohne iCUE
+      setTimeout(function () { if (typeof iCUE_initialized === "undefined" || !iCUE_initialized) AscCal.applySettings(); }, 300);
+    }
+  </script>
+</body>
+</html>

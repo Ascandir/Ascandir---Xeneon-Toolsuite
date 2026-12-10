@@ -5,8 +5,8 @@
   python3 tools/build.py --publish --releases   statt packages/ GitHub-Releases verwenden (braucht gh mit Release-Rechten)
 
 Benötigt: mono-mcs (mcs), nsis (makensis), Python 3 mit Pillow, für --publish die GitHub-CLI (gh).
-Das WoW-Modul braucht eine Kopie des Repos Ascandir---WoW-Forever---Xeneon-Edge-Addon
-(Pfad per --wow oder Umgebungsvariable WOW_REPO, sonst wird neben diesem Repo gesucht).
+Das WoW-Modul liegt komplett unter modules/wow-forever/ (Addon, Begleit-App, Widget-Quellen).
+Das Widget selbst baut modules/wow-forever/tools/build.py (braucht icuewidget-cli) nach modules/wow-forever/dist/.
 
 Jedes Modul liegt unter modules/<id>/ mit module.json (Name, Version, Beschreibung, Klasse …) und src/*.cs.
 Ablage: Standard ist packages/ im Repo (je Modul nur die neueste Version, Toolsuite-Installer zusätzlich unter festem Namen).
@@ -90,12 +90,22 @@ def build_generic(d):
         compile_module(meta, sorted(glob.glob(os.path.join(d, "src", "*.cs"))), stage)
     files = os.path.join(d, "files")
     if os.path.isdir(files): shutil.copytree(files, stage, dirs_exist_ok=True)
+    # Widgets aus Quellordnern packen (.icuewidget = unkomprimiertes ZIP des Widget-Ordners)
+    for name, folder in meta.get("widget_sources", {}).items():
+        src = os.path.join(d, folder)
+        wm = json.load(open(os.path.join(src, "manifest.json"), encoding="utf-8"))
+        if meta.get("version") == "from-widget": meta["version"] = wm["version"]
+        with zipfile.ZipFile(os.path.join(stage, name), "w", zipfile.ZIP_STORED) as z:
+            for base, _, fs in os.walk(src):
+                for f in sorted(fs):
+                    p = os.path.join(base, f)
+                    z.write(p, os.path.relpath(p, src).replace(os.sep, "/"))
     for w in meta.get("widgets", []):
         if not os.path.exists(os.path.join(stage, w)): raise SystemExit("%s: Widget-Datei fehlt in files/: %s" % (meta["id"], w))
     return meta, package_module(meta, stage)
 
 def find_wow_repo(arg):
-    cands = [arg, os.environ.get("WOW_REPO"),
+    cands = [arg, os.environ.get("WOW_REPO"), os.path.join(ROOT, "modules", "wow-forever"),
              os.path.join(os.path.dirname(ROOT), "Ascandir---WoW-Forever---Xeneon-Edge-Addon"),
              os.path.join(os.path.dirname(ROOT), "ascandir---wow-forever---xeneon-edge-addon"),
              os.path.join(os.path.dirname(ROOT), "ascandir", "ascandir---wow-forever---xeneon-edge-addon")]
@@ -104,6 +114,7 @@ def find_wow_repo(arg):
     raise SystemExit("WoW-Repo nicht gefunden (--wow PFAD angeben).")
 
 def build_wow(wow_repo):
+    """WoW Forever: Begleit-App (ohne Program.cs) + WowModule.cs, Widget aus dist/, Addon frisch gepackt."""
     d = os.path.join(ROOT, "modules", "wow-forever")
     meta = json.load(open(os.path.join(d, "module.json"), encoding="utf-8"))
     toc = open(os.path.join(wow_repo, "addon", "Ascandir_XeneonEdge", "Ascandir_XeneonEdge.toc"), encoding="utf-8").read()

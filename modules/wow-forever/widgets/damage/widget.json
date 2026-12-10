@@ -1,0 +1,18 @@
+{
+ "id": "com.ascandir.wowforever.damage",
+ "name": "Damage (WoW)",
+ "title": "Damage (WoW)",
+ "description": "Live-Damage-Meter für WoW Forever: Schaden und Heilung deiner Gruppe pro Kampf und gesamt, mit Zauberaufteilung.",
+ "translations": {
+  "Text size": "Textgröße",
+  "Damage (WoW)": "Damage (WoW)"
+ },
+ "css": [
+  "damage.css"
+ ],
+ "scripts": [
+  "meter.js",
+  "app.js"
+ ],
+ "props": []
+}

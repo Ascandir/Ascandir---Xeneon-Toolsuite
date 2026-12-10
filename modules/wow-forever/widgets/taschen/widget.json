@@ -1,0 +1,17 @@
+{
+ "id": "com.ascandir.wowforever.taschen",
+ "name": "Taschen (WoW)",
+ "title": "Taschen (WoW)",
+ "description": "Deine Taschen aus WoW Forever live in einem Raster, mit Icons, Anzahl und Tooltips. Dazu die Bank vom letzten Besuch.",
+ "translations": {
+  "Text size": "Textgröße",
+  "Taschen (WoW)": "Taschen (WoW)"
+ },
+ "css": [
+  "taschen.css"
+ ],
+ "scripts": [
+  "app.js"
+ ],
+ "props": []
+}

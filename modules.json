@@ -19,6 +19,18 @@
       "size": 23642
     },
     {
+      "id": "kalender",
+      "name": "Ascandir Kalender",
+      "version": "1.4.0",
+      "type": "widget",
+      "description": "iCUE-Widget mit den nächsten Terminen aus einem öffentlichen Google-Kalender (oder einer anderen .ics-Adresse) samt Countdown. Einstellungen in iCUE: Kalender-URL, Zeitraum, Farben.",
+      "notes": "Jetzt über die Toolsuite installier- und aktualisierbar.",
+      "repo": "",
+      "url": "https://raw.githubusercontent.com/Ascandir/Ascandir---Xeneon-Toolsuite/main/packages/kalender-1.4.0.zip",
+      "sha256": "387a47ddcb1743e00f29ffc54e332d262f97f31e286ab4d6cec094fe7161eeed",
+      "size": 25461
+    },
+    {
       "id": "wow-forever",
       "name": "WoW Forever",
       "version": "3.7.1",

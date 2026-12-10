@@ -6,8 +6,11 @@ Eine App für alle Ascandir-Tools rund um die **Corsair Xeneon Edge**. Die Tools
 
 | Modul | Was es macht |
 |---|---|
-| **WoW Forever** | Widget „WoW Forever“ für iCUE (Charakter, Taschen, Karte, Damage-Meter, Quests) mit Begleit-App und Ingame-Addon. Die Begleit-App läuft jetzt in der Toolsuite. Das Addon wird automatisch auf dem neuesten Stand gehalten. Mehr dazu: [WoW-Forever-Repo](https://github.com/Ascandir/Ascandir---WoW-Forever---Xeneon-Edge-Addon) |
-| **Edge Switcher** | Schaltet die Edge automatisch auf eine iCUE-Seite oder in den Desktop-Modus, je nachdem, welches Programm läuft. Läuft keins, springt sie auf eine Standard-Seite. |
+| **[WoW Forever](modules/wow-forever/README.md)** | Widget „WoW Forever“ für iCUE (Charakter, Taschen, Karte, Damage-Meter, Quests) mit Begleit-App und Ingame-Addon. Die Begleit-App läuft in der Toolsuite, das Addon wird automatisch aktuell gehalten. |
+| **[Edge Switcher](modules/edge-switcher/README.md)** | Schaltet die Edge automatisch auf eine iCUE-Seite oder in den Desktop-Modus, je nachdem, welches Programm läuft. Läuft keins, springt sie auf eine Standard-Seite. |
+| **Ascandir Kalender** | iCUE-Widget mit den nächsten Terminen aus deinem öffentlichen Google-Kalender, mit Countdown. Eingestellt wird es in iCUE (Kalender-URL, Zeitraum, Farben). |
+
+Alle Quellen liegen hier im Repo unter `modules/`.
 
 ## Installation
 
@@ -50,14 +53,16 @@ Deinstallieren: Windows-Einstellungen → Apps → „Ascandir Xeneon Toolsuite�
 ```
 suite/src/            Toolsuite (C#, .NET Framework 4.x): Modul-API, Modulverwaltung, Update-Feed, Fenster, Tray
 suite/installer.nsi   Installer (NSIS)
-modules/<id>/         ein Ordner pro Modul: module.json + src/*.cs (+ files/ für Widgets und andere Beilagen)
+modules/<id>/         ein Ordner pro Modul: module.json + src/*.cs (+ files/ für Beilagen, widget/ für Widget-Quellen)
+modules/wow-forever/  komplettes WoW-Projekt: Addon, Begleit-App, Widget-Quellen, Tests (eigenes README)
+modules/kalender/     Kalender-Widget (Quellordner widget/, wird beim Bauen zur .icuewidget gepackt)
 packages/             veröffentlichte Pakete (je Modul die neueste Version + Toolsuite-Installer)
 modules.json          Katalog (Update-Feed), den die Toolsuite von hier abruft – wird von tools/build.py --publish geschrieben
 tools/build.py        baut alles nach build/ und dist/; --publish legt neue Versionen nach packages/ und schreibt modules.json
 ```
 
 Benötigt: `mono-mcs`, `nsis` und Python 3 mit Pillow. Mit `--publish --releases` landen die Pakete statt in `packages/` in GitHub-Releases (braucht die GitHub-CLI `gh`).
-Für das WoW-Modul muss das [WoW-Forever-Repo](https://github.com/Ascandir/Ascandir---WoW-Forever---Xeneon-Edge-Addon) daneben liegen (oder `--wow PFAD`). Dessen Begleit-App (`companion/src`) wird beim Bauen unverändert übernommen, nur `Program.cs` (das eigene Tray-Symbol) wird durch `modules/wow-forever/src/WowModule.cs` ersetzt. Das Widget kommt aus `dist/WoW Forever.icuewidget`, das Addon aus `addon/`. Die Modulversion ist die Addon-Version aus der `.toc`.
+Beim WoW-Modul wird die Begleit-App aus `modules/wow-forever/companion/src` übernommen, nur `Program.cs` (das frühere eigene Tray-Symbol) wird durch `modules/wow-forever/src/WowModule.cs` ersetzt. Das Widget kommt aus `modules/wow-forever/dist/WoW Forever.icuewidget` (gebaut von `modules/wow-forever/tools/build.py`), das Addon aus `addon/`. Die Modulversion ist die Addon-Version aus der `.toc`.
 
 ### Neues Modul hinzufügen
 
@@ -69,7 +74,7 @@ Für das WoW-Modul muss das [WoW-Forever-Repo](https://github.com/Ascandir/Ascan
      "references": ["System.Windows.Forms.dll", "System.Drawing.dll"], "widgets": [] }
    ```
 2. In `src/` eine Klasse schreiben, die `Ascandir.Toolsuite.IXeneonModule` umsetzt (`suite/src/ModuleApi.cs`): `Init`, `Start`, `Stop`, `CreateSettingsPage` (ein beliebiges WinForms-Control), `Status` und `CreateTrayItems`. Letzteres wird bei jedem Öffnen des Menüs aufgerufen und muss neue Einträge liefern.
-3. **Reines iCUE-Widget** (z. B. ein Kalender-Widget): `"type": "widget"`, kein `src/`. Die `.icuewidget`-Datei kommt nach `files/` und wird unter `"widgets"` eingetragen.
+3. **Reines iCUE-Widget**: `"type": "widget"`, kein `src/`. Entweder den Widget-Quellordner unter `"widget_sources"` eintragen (wie bei `modules/kalender`, mit `"version": "from-widget"` übernimmt das Modul die Version aus dem Widget-`manifest.json`), oder eine fertige `.icuewidget` nach `files/` legen. In beiden Fällen den Dateinamen unter `"widgets"` eintragen.
 4. Version erhöhen, `python3 tools/build.py --publish` ausführen, dann `packages/` und `modules.json` committen und pushen. Nur Module mit neuer Version werden neu abgelegt, unveränderte behalten ihre Datei und Prüfsumme. Beim WoW-Modul reicht es, die Addon-Version im WoW-Repo zu erhöhen und neu zu bauen.
 
 Spielgrafiken in den WoW-Widgets gehören Blizzard Entertainment.

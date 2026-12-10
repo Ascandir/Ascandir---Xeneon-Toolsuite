@@ -1,0 +1,10 @@
+{
+  "id": "kalender",
+  "name": "Ascandir Kalender",
+  "version": "from-widget",
+  "type": "widget",
+  "description": "iCUE-Widget mit den nächsten Terminen aus einem öffentlichen Google-Kalender (oder einer anderen .ics-Adresse) samt Countdown. Einstellungen in iCUE: Kalender-URL, Zeitraum, Farben.",
+  "notes": "Jetzt über die Toolsuite installier- und aktualisierbar.",
+  "widget_sources": { "Ascandir Kalender.icuewidget": "widget" },
+  "widgets": ["Ascandir Kalender.icuewidget"]
+}

@@ -1,0 +1,22 @@
+{
+  "author": "Ascandir",
+  "id": "com.ascandir.calendar",
+  "name": "Ascandir Calendar",
+  "description": "Zeigt die nächsten Termine aus einem öffentlichen Google-Kalender (oder einer anderen .ics-Adresse) mit Countdown.",
+  "version": "1.4.0",
+  "preview_icon": "resources/icon.svg",
+  "min_app_version": "5.45",
+  "min_framework_version": "1.4.0",
+  "os": [{ "platform": "windows" }],
+  "supported_devices": [{ "type": "dashboard_lcd", "features": ["sensor-screen"] }],
+  "interactive": true,
+  "permissions": [
+    { "type": "url", "domain": "calendar.google.com" },
+    { "type": "url", "domain": "www.googleapis.com" },
+    { "type": "url", "domain": "script.google.com" },
+    { "type": "url", "domain": "script.googleusercontent.com" },
+    { "type": "url", "domain": "api.codetabs.com" },
+    { "type": "url", "domain": "corsproxy.io" },
+    { "type": "url", "domain": "api.allorigins.win" }
+  ]
+}
