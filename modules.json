@@ -21,14 +21,14 @@
     {
       "id": "kalender",
       "name": "Ascandir Kalender",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "type": "widget",
       "description": "iCUE-Widget mit den nächsten Terminen aus einem öffentlichen Google-Kalender (oder einer anderen .ics-Adresse) samt Countdown. Einstellungen in iCUE: Kalender-URL, Zeitraum, Farben.",
-      "notes": "Jetzt über die Toolsuite installier- und aktualisierbar.",
+      "notes": "Neues kompaktes Layout für Größe S, Aktualisierung jede Minute (einstellbar ab 1 Min), Antippen lädt sofort neu, Apps-Script-Unterstützung.",
       "repo": "",
-      "url": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/releases/download/kalender-v1.4.0/kalender-1.4.0.zip",
-      "sha256": "1e15077362c3c1fbb6ab26c0cc0d6a32fead7ae35bee46e7c215d3a11de330ce",
-      "size": 25607
+      "url": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/releases/download/kalender-v1.5.0/kalender-1.5.0.zip",
+      "sha256": "ba94a0d52fd373a41725c68626f9c327bff033b2137d95415bbcb2213a755615",
+      "size": 26264
     },
     {
       "id": "wow-forever",
