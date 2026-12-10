@@ -2,6 +2,7 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using Ascandir.Toolsuite;
 
 namespace Ascandir.YouTubeMusic
 {
@@ -18,6 +19,7 @@ namespace Ascandir.YouTubeMusic
         public YtmPage(YtmModule mod)
         {
             this.mod = mod;
+            Theme.Changed += () => { if (IsHandleCreated) try { BeginInvoke((Action)ReColor); } catch { } };
             AutoScroll = true;
             var stack = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false };
 
@@ -110,6 +112,13 @@ namespace Ascandir.YouTubeMusic
             t.Start();
         }
 
+        // Hinweistexte nach einem Wechsel Dunkel/Hell nachfärben
+        void ReColor()
+        {
+            foreach (var l in notes) l.ForeColor = Theme.Dim;
+            UpdateUi();
+        }
+
         void LoadValues()
         {
             loading = true;
@@ -133,6 +142,7 @@ namespace Ascandir.YouTubeMusic
             {
                 lPlayer.Text = "Modul ist ausgeschaltet"; lAccount.Text = lNow.Text = lCodec.Text = lWidget.Text = "–"; bLogin.Visible = false;
                 lRuntime.Text = "–";
+                lPlayer.ForeColor = lWidget.ForeColor = Theme.Text;
                 return;
             }
             bLogin.Visible = true;
@@ -145,19 +155,19 @@ namespace Ascandir.YouTubeMusic
             {
                 lPlayer.Text = p.RuntimeMissing ? "Microsoft Edge WebView2 Runtime fehlt – bitte von Microsoft installieren (bei Windows 11 normalerweise vorhanden)"
                              : p.Phase == "bereit" ? "bereit" : p.Phase;
-                lPlayer.ForeColor = p.Error != null ? Color.FromArgb(190, 50, 50) : SystemColors.ControlText;
+                lPlayer.ForeColor = p.Error != null ? Theme.StatusText(Theme.Bad) : Theme.Text;
                 lAccount.Text = p.LoggedIn ? (p.Premium ? "angemeldet – Premium aktiv" : "angemeldet (ohne Premium)") : "nicht angemeldet";
                 bLogin.Text = p.LoggedIn ? "Abmelden" : "Anmelden …";
                 lNow.Text = string.IsNullOrEmpty(p.Title) ? "–" : (p.Playing ? "▶ " : "❚❚ ") + p.Title + (string.IsNullOrEmpty(p.Artist) ? "" : " – " + p.Artist);
                 lCodec.Text = string.IsNullOrEmpty(p.Codec) ? "–" : p.Codec;
                 lRuntime.Text = string.IsNullOrEmpty(p.BrowserVersion) ? "–" : p.BrowserVersion;
             }
-            if (srv == null || !srv.Running) { lWidget.Text = "Port " + mod.Config.Port + " belegt" + (srv != null && srv.Error != null ? " (" + srv.Error + ")" : ""); lWidget.ForeColor = Color.FromArgb(190, 50, 50); }
+            if (srv == null || !srv.Running) { lWidget.Text = "Port " + mod.Config.Port + " belegt" + (srv != null && srv.Error != null ? " (" + srv.Error + ")" : ""); lWidget.ForeColor = Theme.StatusText(Theme.Bad); }
             else
             {
                 bool seen = (DateTime.UtcNow - srv.LastWidgetContact).TotalSeconds < 10;
                 lWidget.Text = "bereit (localhost:" + mod.Config.Port + ")" + (seen ? " – Widget verbunden" : "");
-                lWidget.ForeColor = SystemColors.ControlText;
+                lWidget.ForeColor = Theme.Text;
             }
         }
 
@@ -187,12 +197,15 @@ namespace Ascandir.YouTubeMusic
             t.RowCount = r + 1;
         }
 
-        static void Note(TableLayoutPanel t, string text)
+        readonly System.Collections.Generic.List<Label> notes = new System.Collections.Generic.List<Label>();
+
+        void Note(TableLayoutPanel t, string text)
         {
-            var n = new Label { AutoSize = true, MaximumSize = new Size(720, 0), ForeColor = SystemColors.GrayText, Margin = new Padding(0, 6, 0, 0), Text = text };
+            var n = new Label { AutoSize = true, MaximumSize = new Size(720, 0), ForeColor = Theme.Dim, Margin = new Padding(0, 6, 0, 0), Text = text };
             t.Controls.Add(n, 0, t.RowCount);
             t.SetColumnSpan(n, 3);
             t.RowCount++;
+            notes.Add(n);
         }
 
         static Button Btn(string text, Action a)

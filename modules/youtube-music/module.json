@@ -24,5 +24,6 @@
   ],
   "widget_sources": { "YouTube Music.icuewidget": "widget" },
   "widget_preview": "widget",
-  "widgets": ["YouTube Music.icuewidget"]
+  "widgets": ["YouTube Music.icuewidget"],
+  "requires": "1.3.0"
 }
