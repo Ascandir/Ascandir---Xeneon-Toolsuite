@@ -149,13 +149,15 @@ body.has-back #back { display: inline-flex; }
 .now-artist { margin-top: .35rem; font-size: 1.15rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .now-album { margin-top: .15rem; font-size: .95rem; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.now-controls { display: flex; align-items: center; gap: 1.6rem; }
+/* Große Knöpfe mittig über der Zeile mit Zufall, Wiederholen, Daumen und Lautstärke */
+.now-deck { align-self: flex-start; display: flex; flex-direction: column; align-items: stretch; gap: 1.1rem; width: 100%; max-width: 27rem; }
+.now-controls { display: flex; align-items: center; justify-content: center; gap: 1.6rem; }
 .icon-btn.big { width: 3.8rem; height: 3.8rem; }
 .icon-btn.big svg { width: 2.2rem; height: 2.2rem; }
 .play-btn.lg { width: 5.4rem; height: 5.4rem; }
 .play-btn.lg svg { width: 2.6rem; height: 2.6rem; }
 .now-extra { display: flex; align-items: center; gap: .35rem; }
-.vol { flex: 1; display: flex; align-items: center; gap: .3rem; margin-left: .5rem; max-width: 13rem; }
+.vol { flex: 1; display: flex; align-items: center; gap: .3rem; margin-left: .5rem; }
 .vol-track { flex: 1; height: 2.2rem; position: relative; touch-action: none; }
 .vol-track::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: .32rem; margin-top: -.16rem; border-radius: .2rem; background: rgba(255,255,255,.14); }
 .vol-fill { position: absolute; left: 0; top: 50%; height: .32rem; margin-top: -.16rem; border-radius: .2rem; background: var(--text); width: 100%; }
@@ -349,6 +351,7 @@ body[data-size="s"] .now-title { font-size: 1.35rem; -webkit-line-clamp: 1; whit
 body[data-size="s"] .now-artist { font-size: .95rem; margin-top: .1rem; }
 body[data-size="s"] .now-album { display: none; }
 body[data-size="s"] .now-controls { gap: 1.1rem; }
+body[data-size="s"] .now-deck { gap: .45rem; max-width: 22rem; }
 body[data-size="s"] .icon-btn.big { width: 3rem; height: 3rem; }
 body[data-size="s"] .icon-btn.big svg { width: 1.8rem; height: 1.8rem; }
 body[data-size="s"] .play-btn.lg { width: 3.9rem; height: 3.9rem; }
