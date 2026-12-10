@@ -1,8 +1,8 @@
 {
   "suite": {
     "version": "1.0.0",
-    "url": "https://raw.githubusercontent.com/Ascandir/Ascandir---Xeneon-Toolsuite/main/packages/AscandirXeneonToolsuite-Setup-1.0.0.exe",
-    "sha256": "62aa90bb5d8224e8717efc4b3cdea2872d146d840ffff4fc3e3066bf6743d680",
+    "url": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/releases/download/toolsuite-v1.0.0/AscandirXeneonToolsuite-Setup.exe",
+    "sha256": "54ce67f344f6c27fed24e713bf35f5309797b70def699d163957e66d5c0a591e",
     "notes": ""
   },
   "modules": [
@@ -14,9 +14,9 @@
       "description": "Schaltet die Xeneon Edge automatisch auf eine iCUE-Seite oder in den Desktop-Modus, je nachdem welches Programm läuft. Mit Standard-Seite, wenn keins läuft.",
       "notes": "Jetzt als Modul der Toolsuite. Übernimmt die Regeln der Einzel-App.",
       "repo": "",
-      "url": "https://raw.githubusercontent.com/Ascandir/Ascandir---Xeneon-Toolsuite/main/packages/edge-switcher-1.1.0.zip",
-      "sha256": "f83a40ff13d10bc08921c5f2b5978b897ac75cf9379528eee41e1a9ad2d64ad7",
-      "size": 23642
+      "url": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/releases/download/edge-switcher-v1.1.0/edge-switcher-1.1.0.zip",
+      "sha256": "b8790e5fd45f247bb498cbf8e1fdfc6519f8d3ecfd4e7876b532d7a63adf0ea8",
+      "size": 23295
     },
     {
       "id": "kalender",
@@ -26,9 +26,9 @@
       "description": "iCUE-Widget mit den nächsten Terminen aus einem öffentlichen Google-Kalender (oder einer anderen .ics-Adresse) samt Countdown. Einstellungen in iCUE: Kalender-URL, Zeitraum, Farben.",
       "notes": "Jetzt über die Toolsuite installier- und aktualisierbar.",
       "repo": "",
-      "url": "https://raw.githubusercontent.com/Ascandir/Ascandir---Xeneon-Toolsuite/main/packages/kalender-1.4.0.zip",
-      "sha256": "387a47ddcb1743e00f29ffc54e332d262f97f31e286ab4d6cec094fe7161eeed",
-      "size": 25461
+      "url": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/releases/download/kalender-v1.4.0/kalender-1.4.0.zip",
+      "sha256": "1e15077362c3c1fbb6ab26c0cc0d6a32fead7ae35bee46e7c215d3a11de330ce",
+      "size": 25607
     },
     {
       "id": "wow-forever",
@@ -38,9 +38,9 @@
       "description": "Widget „WoW Forever“ (Charakter, Taschen, Karte, Damage-Meter, Quests) samt Begleit-App und Ingame-Addon. Die Begleit-App läuft jetzt in der Toolsuite.",
       "notes": "Begleit-App jetzt in der Toolsuite (kein eigenes Tray-Symbol mehr). Addon wird automatisch aktuell gehalten.",
       "repo": "https://github.com/Ascandir/Ascandir---WoW-Forever---Xeneon-Edge-Addon",
-      "url": "https://raw.githubusercontent.com/Ascandir/Ascandir---Xeneon-Toolsuite/main/packages/wow-forever-3.7.1.zip",
-      "sha256": "1dbf21fa3c2ea47444cc985d669c785d8e146f1793312c6c03bad76d9feabf7d",
-      "size": 127553
+      "url": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/releases/download/wow-forever-v3.7.1/wow-forever-3.7.1.zip",
+      "sha256": "03467b87a7120e41b5c08117e30bfc08f39c614fa19e76a0df692df7057d1fc6",
+      "size": 127086
     }
   ]
 }
