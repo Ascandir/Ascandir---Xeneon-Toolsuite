@@ -75,7 +75,11 @@ def nuget_fetch(pkg):
             break
         except Exception as e:
             if attempt == 3: raise SystemExit("NuGet-Paket %s %s nicht ladbar: %s" % (pkg["id"], pkg["version"], e))
-    print("NuGet %s %s (sha256 %s)" % (pkg["id"], pkg["version"], sha256(nupkg)))
+    h = sha256(nupkg)
+    print("NuGet %s %s (sha256 %s)" % (pkg["id"], pkg["version"], h))
+    if pkg.get("sha256") and pkg["sha256"] != h:
+        shutil.rmtree(d, ignore_errors=True)
+        raise SystemExit("NuGet-Paket %s %s: Prüfsumme stimmt nicht" % (pkg["id"], pkg["version"]))
     with zipfile.ZipFile(nupkg) as z: z.extractall(d)
     return d
 

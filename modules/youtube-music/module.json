@@ -13,6 +13,7 @@
     {
       "id": "Microsoft.Web.WebView2",
       "version": "1.0.2903.40",
+      "sha256": "ef128016dd1e51c59178c827ed5b8aa3322c57afa8675d930f8109505542ad74",
       "reference": ["lib/net462/Microsoft.Web.WebView2.Core.dll"],
       "files": {
         "lib/net462/Microsoft.Web.WebView2.Core.dll": "Microsoft.Web.WebView2.Core.dll",

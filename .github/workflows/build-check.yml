@@ -23,7 +23,9 @@ jobs:
           exit 1
 
       - name: Bauen
-        run: python3 tools/build.py
+        run: |
+          python3 tools/build.py
+          for z in dist/*.zip; do echo "== $z"; unzip -l "$z"; done
 
       - uses: actions/upload-artifact@v4
         with:
