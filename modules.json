@@ -1,22 +1,23 @@
 {
   "suite": {
-    "version": "1.2.0",
-    "url": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/releases/download/toolsuite-v1.2.0/AscandirXeneonToolsuite-Setup.exe",
-    "sha256": "9ce9b3a72f8015b665a1405906928196908e4014ede114a2b9721d6b1f26ab35",
+    "version": "1.3.0",
+    "url": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/releases/download/toolsuite-v1.3.0/AscandirXeneonToolsuite-Setup.exe",
+    "sha256": "8fc9f022b8a12b162c99e610eecdadb80eae33d9beb5786e181b3f4a23e74e0a",
     "notes": ""
   },
   "modules": [
     {
       "id": "edge-switcher",
       "name": "Edge Switcher",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "type": "module",
       "description": "Schaltet die Xeneon Edge automatisch auf eine iCUE-Seite oder in den Desktop-Modus, je nachdem welches Programm läuft. Mit Standard-Seite, wenn keins läuft.",
-      "notes": "Jetzt als Modul der Toolsuite. Übernimmt die Regeln der Einzel-App.",
+      "notes": "Dark Mode passend zur Toolsuite 1.3.",
       "repo": "",
-      "url": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/releases/download/edge-switcher-v1.1.0/edge-switcher-1.1.0.zip",
-      "sha256": "b8790e5fd45f247bb498cbf8e1fdfc6519f8d3ecfd4e7876b532d7a63adf0ea8",
-      "size": 23295
+      "requires": "1.3.0",
+      "url": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/releases/download/edge-switcher-v1.2.0/edge-switcher-1.2.0.zip",
+      "sha256": "6231e71000c87372e8b8e688b9c607d5bbca3325e7795557c39b807899134d8b",
+      "size": 23347
     },
     {
       "id": "kalender",
@@ -28,19 +29,21 @@
       "repo": "",
       "url": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/releases/download/kalender-v1.5.0/kalender-1.5.0.zip",
       "sha256": "ba94a0d52fd373a41725c68626f9c327bff033b2137d95415bbcb2213a755615",
-      "size": 26264
+      "size": 26264,
+      "requires": ""
     },
     {
       "id": "wow-forever",
       "name": "WoW Forever",
-      "version": "3.7.2",
+      "version": "3.8.0",
       "type": "module",
       "description": "Widget „WoW Forever“ (Charakter, Taschen, Karte, Damage-Meter, Quests) samt Begleit-App und Ingame-Addon. Die Begleit-App läuft jetzt in der Toolsuite.",
-      "notes": "Begleit-App jetzt in der Toolsuite (kein eigenes Tray-Symbol mehr). Addon wird automatisch aktuell gehalten.",
+      "notes": "Dark Mode passend zur Toolsuite 1.3. Modulversion ist jetzt unabhängig von der Addon-Version.",
       "repo": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/tree/main/modules/wow-forever",
-      "url": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/releases/download/wow-forever-v3.7.2/wow-forever-3.7.2.zip",
-      "sha256": "c5099eefeb98388c06d84508829bf897617f6eb6512dc0e99b04998b9123f9b3",
-      "size": 127503
+      "requires": "1.3.0",
+      "url": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/releases/download/wow-forever-v3.8.0/wow-forever-3.8.0.zip",
+      "sha256": "cb233854fa018522c8b74fcdf3c31342c323c0ab9e1c4311ef8a31c8fe3dfa53",
+      "size": 127589
     }
   ]
 }
