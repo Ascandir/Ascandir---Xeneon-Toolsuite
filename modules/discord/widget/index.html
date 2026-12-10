@@ -10,26 +10,31 @@
   <meta name="x-icue-property" content="layoutMode" data-label="tr('Layout')" data-type="combobox" data-default="'Automatisch'" data-values="['Automatisch', 'Groß (alles nebeneinander)', 'Mittel (mit Reitern)', 'Klein (eine Ansicht)']" />
   <meta name="x-icue-property" content="mainPanel" data-label="tr('Main area')" data-type="combobox" data-default="'Chat'" data-values="['Chat', 'Call']" />
   <meta name="x-icue-property" content="showToasts" data-label="tr('Show notifications')" data-type="switch" data-default="true" />
+  <meta name="x-icue-property" content="streamerMode" data-label="tr('Streamer mode')" data-type="switch" data-default="false" />
   <meta name="x-icue-property" content="accentColor" data-label="tr('Accent color')" data-type="color" data-default="'#5865f2'" />
-  <meta name="x-icue-property" content="bgOpacity" data-label="tr('Background opacity')" data-type="slider" data-default="92" data-min="0" data-max="100" data-step="1" data-unit-label="'%'" />
+  <meta name="x-icue-property" content="ringColor" data-label="tr('Speaking ring')" data-type="color" data-default="'#23a55a'" />
+  <meta name="x-icue-property" content="bgOpacity" data-label="tr('Background opacity')" data-type="slider" data-default="94" data-min="0" data-max="100" data-step="1" data-unit-label="'%'" />
   <meta name="x-icue-property" content="uiScale" data-label="tr('Text size')" data-type="slider" data-default="100" data-min="70" data-max="150" data-step="5" data-unit-label="'%'" />
   <script id="x-icue-groups" type="application/json">
 [
-  { "title": "tr('Discord Sidekick')", "properties": ["layoutMode", "mainPanel", "showToasts"] },
-  { "title": "tr('Appearance')", "properties": ["accentColor", "bgOpacity", "uiScale"] }
+  { "title": "tr('Discord Sidekick')", "properties": ["layoutMode", "mainPanel", "showToasts", "streamerMode"] },
+  { "title": "tr('Appearance')", "properties": ["accentColor", "ringColor", "bgOpacity", "uiScale"] }
 ]
   </script>
 </head>
 <body class="size-l">
   <div id="app">
-    <nav id="rail"></nav>
+    <nav id="servers"></nav>
     <section id="side">
       <header id="sideHead"></header>
       <div id="sideBody" class="scroll"></div>
+      <div id="voiceBar"></div>
+      <div id="userBar"></div>
     </section>
     <section id="chat" class="panel">
       <header id="chatHead"></header>
       <div id="chatBody" class="scroll"></div>
+      <footer id="chatFoot"></footer>
     </section>
     <section id="call" class="panel">
       <header id="callHead"></header>

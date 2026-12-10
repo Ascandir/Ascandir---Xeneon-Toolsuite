@@ -485,46 +485,102 @@ namespace DiscordSidekick
             finally { lock (lk) gc.Busy = false; }
         }
 
+        bool loggedFields;
+        readonly Dictionary<string, Tuple<int, string, DateTime>> chanMeta = new Dictionary<string, Tuple<int, string, DateTime>>();
+
+        /// <summary>Position und Kategorie eines Kanals (aus GET_CHANNEL, 10 Minuten zwischengespeichert).</summary>
+        Tuple<int, string> Meta(Ipc c, string id, Dictionary<string, object> full)
+        {
+            Tuple<int, string, DateTime> m;
+            lock (lk) if (full == null && chanMeta.TryGetValue(id, out m) && (DateTime.UtcNow - m.Item3).TotalMinutes < 10) return Tuple.Create(m.Item1, m.Item2);
+            try
+            {
+                if (full == null) full = c.Call("GET_CHANNEL", new Dictionary<string, object> { { "channel_id", id } }, 4000);
+                int pos = full.ContainsKey("position") ? Json.I(full, "position") : int.MinValue;
+                string parent = Json.S(full, "parent_id");
+                lock (lk) chanMeta[id] = Tuple.Create(pos, parent, DateTime.UtcNow);
+                return Tuple.Create(pos, parent);
+            }
+            catch (RpcException) { return Tuple.Create(int.MinValue, (string)null); }
+        }
+
         void LoadGuild(Ipc c, string guildId, GuildCache gc)
         {
             try
             {
                 var d = c.Call("GET_CHANNELS", new Dictionary<string, object> { { "guild_id", guildId } });
+                var raw = Json.A(d, "channels");
+                if (!loggedFields && raw.Count > 0)
+                {
+                    loggedFields = true;
+                    log("Kanal-Felder von Discord: " + string.Join(", ", raw[0].Keys));
+                }
                 var list = new List<Dictionary<string, object>>();
                 int order = 0;
-                foreach (var ch in Json.A(d, "channels"))
+                foreach (var ch in raw)
                 {
                     int type = Json.I(ch, "type", -1);
-                    bool voice = type == 2 || type == 13;
-                    bool text = type == 0 || type == 5;
-                    if (!voice && !text) continue;
-                    var e = new Dictionary<string, object>
+                    string kind = type == 4 ? "cat" : (type == 2 || type == 13) ? "voice" : (type == 0 || type == 5 || type == 15 || type == 16) ? "text" : null;
+                    if (kind == null) continue;
+                    string id = Json.S(ch, "id");
+                    var e = new Dictionary<string, object> { { "id", id }, { "name", Json.S(ch, "name") ?? "?" }, { "kind", kind }, { "order", order++ } };
+                    int pos = ch.ContainsKey("position") ? Json.I(ch, "position") : int.MinValue;
+                    string parent = Json.S(ch, "parent_id");
+                    Dictionary<string, object> full = null;
+                    if (kind == "voice")
                     {
-                        { "id", Json.S(ch, "id") }, { "name", Json.S(ch, "name") ?? "?" }, { "kind", voice ? "voice" : "text" },
-                        { "pos", ch.ContainsKey("position") ? Json.I(ch, "position") : 100000 + order }, { "order", order++ }
-                    };
-                    if (voice)
-                    {
-                        try
+                        try { full = c.Call("GET_CHANNEL", new Dictionary<string, object> { { "channel_id", id } }, 4000); } catch (RpcException) { }
+                        var people = new List<object>();
+                        if (full != null)
                         {
-                            var full = c.Call("GET_CHANNEL", new Dictionary<string, object> { { "channel_id", Json.S(ch, "id") } }, 4000);
-                            if (full.ContainsKey("position")) e["pos"] = Json.I(full, "position");
                             e["limit"] = Json.I(full, "user_limit");
-                            var people = new List<object>();
                             foreach (var vs in Json.A(full, "voice_states")) people.Add(MemberOut(vs, false));
-                            e["members"] = people;
                         }
-                        catch (RpcException) { e["members"] = new List<object>(); }
+                        e["members"] = people;
                     }
+                    if (pos == int.MinValue || (parent == null && !ch.ContainsKey("parent_id")))
+                    {
+                        var m = Meta(c, id, full);
+                        if (pos == int.MinValue) pos = m.Item1;
+                        if (parent == null) parent = m.Item2;
+                    }
+                    e["pos"] = pos == int.MinValue ? 100000 + (int)e["order"] : pos;
+                    e["parent"] = parent;
                     list.Add(e);
                 }
-                list = list.OrderBy(x => (string)x["kind"] == "voice" ? 1 : 0).ThenBy(x => (int)x["pos"]).ThenBy(x => (int)x["order"]).ToList();
+                list = Arrange(list);
                 lock (lk) { gc.Channels = list; gc.Loaded = DateTime.UtcNow; gc.Error = null; gc.Version++; }
             }
             catch (RpcException e)
             {
                 lock (lk) { gc.Error = e.Message; gc.Loaded = DateTime.UtcNow; gc.Version++; }
             }
+        }
+
+        /// <summary>Reihenfolge wie im Discord-Client: erst Kanäle ohne Kategorie, dann jede Kategorie mit ihren Kanälen
+        /// (Textkanäle vor Sprachkanälen, jeweils nach Position).</summary>
+        static List<Dictionary<string, object>> Arrange(List<Dictionary<string, object>> list)
+        {
+            bool tree = list.Any(x => x["parent"] != null);
+            if (!tree)
+            {
+                // Ohne Kategorie-Infos: Positionen nutzen, wenn Discord sie liefert, sonst Discords Reihenfolge
+                bool hasPos = list.Any(x => (int)x["pos"] < 100000);
+                if (!hasPos) return list;
+                return list.Where(x => (string)x["kind"] != "cat").OrderBy(x => (string)x["kind"] == "voice" ? 1 : 0).ThenBy(x => (int)x["pos"]).ThenBy(x => (int)x["order"]).ToList();
+            }
+            Func<IEnumerable<Dictionary<string, object>>, IEnumerable<Dictionary<string, object>>> sort = xs =>
+                xs.OrderBy(x => (string)x["kind"] == "voice" ? 1 : 0).ThenBy(x => (int)x["pos"]).ThenBy(x => (int)x["order"]);
+            var cats = list.Where(x => (string)x["kind"] == "cat").OrderBy(x => (int)x["pos"]).ThenBy(x => (int)x["order"]).ToList();
+            var catIds = new HashSet<string>(cats.Select(x => (string)x["id"]));
+            var res = new List<Dictionary<string, object>>();
+            res.AddRange(sort(list.Where(x => (string)x["kind"] != "cat" && (x["parent"] == null || !catIds.Contains((string)x["parent"])))));
+            foreach (var cat in cats)
+            {
+                res.Add(cat);
+                res.AddRange(sort(list.Where(x => (string)x["kind"] != "cat" && (string)x["parent"] == (string)cat["id"])));
+            }
+            return res;
         }
 
         /// <summary>Kanäle eines Servers samt Personen in Sprachkanälen (für das Widget).</summary>
@@ -766,8 +822,38 @@ namespace DiscordSidekick
             {
                 string fn = Json.S(x, "filename") ?? "";
                 string url = Json.S(x, "proxy_url") ?? Json.S(x, "url");
-                bool img = Json.Get(x, "width") != null || System.Text.RegularExpressions.Regex.IsMatch(fn, @"\.(png|jpe?g|gif|webp)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                string ct = Json.S(x, "content_type") ?? "";
+                bool img = ct.StartsWith("image/") || (ct == "" && (Json.Get(x, "width") != null || System.Text.RegularExpressions.Regex.IsMatch(fn, @"\.(png|jpe?g|gif|webp)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)));
                 atts.Add(new Dictionary<string, object> { { "name", fn }, { "url", url }, { "image", img } });
+            }
+            var embeds = new List<object>();
+            foreach (var x in Json.A(m, "embeds"))
+            {
+                var th = Json.O(x, "thumbnail") ?? Json.O(x, "image");
+                var vid = Json.O(x, "video");
+                var prov = Json.O(x, "provider");
+                string type = Json.S(x, "type") ?? "rich";
+                embeds.Add(new Dictionary<string, object>
+                {
+                    { "type", type }, { "title", Json.S(x, "title") }, { "description", Cut(Json.S(x, "description"), 400) }, { "url", Json.S(x, "url") },
+                    { "thumb", th == null ? null : (Json.S(th, "proxy_url") ?? Json.S(th, "url")) },
+                    { "big", type == "image" || type == "gifv" || Json.O(x, "image") != null },
+                    { "color", x.ContainsKey("color") ? "#" + Json.I(x, "color").ToString("x6") : null },
+                    { "provider", prov == null ? null : Json.S(prov, "name") }, { "hasVideo", vid != null }
+                });
+            }
+            Dictionary<string, object> reply = null;
+            var rm = Json.O(m, "referenced_message");
+            if (rm != null)
+            {
+                var ra = Json.O(rm, "author") ?? new Dictionary<string, object>();
+                reply = new Dictionary<string, object> { { "author", DisplayName(ra, null) }, { "avatar", Avatar(ra) }, { "content", Cut(Json.S(rm, "content") ?? "", 160) } };
+            }
+            var stickers = new List<object>();
+            foreach (var st in Json.A(m, "sticker_items").Concat(Json.A(m, "stickers")))
+            {
+                string sid = Json.S(st, "id"); int fmt = Json.I(st, "format_type", 1);
+                if (sid != null && fmt != 3) stickers.Add("https://media.discordapp.net/stickers/" + sid + (fmt == 4 ? ".gif" : ".png") + "?size=160");
             }
             var mentions = new List<object>();
             foreach (var u in Json.A(m, "mentions")) mentions.Add(new Dictionary<string, object> { { "id", Json.S(u, "id") }, { "name", DisplayName(u, null) } });
@@ -775,10 +861,13 @@ namespace DiscordSidekick
             {
                 { "id", Json.S(m, "id") }, { "author", DisplayName(a, Json.S(m, "nick")) }, { "authorId", Json.S(a, "id") }, { "avatar", Avatar(a) },
                 { "color", Json.S(m, "author_color") }, { "time", Json.S(m, "timestamp") }, { "edited", Json.Get(m, "edited_timestamp") != null },
-                { "content", Json.S(m, "content") ?? "" }, { "attachments", atts }, { "embeds", Json.A(m, "embeds").Count },
+                { "content", Json.S(m, "content") ?? "" }, { "attachments", atts }, { "embeds", embeds }, { "reply", reply }, { "stickers", stickers },
+                { "type", Json.I(m, "type") }, { "pinned", Json.B(m, "pinned") },
                 { "mentions", mentions }, { "bot", Json.B(a, "bot") }
             };
         }
+
+        static string Cut(string s, int n) { return s == null || s.Length <= n ? s : s.Substring(0, n) + "…"; }
 
         static string DisplayName(Dictionary<string, object> u, string nick)
         {

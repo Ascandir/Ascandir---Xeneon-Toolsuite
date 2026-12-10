@@ -7,5 +7,7 @@
   "Appearance": "Aussehen",
   "Accent color": "Akzentfarbe",
   "Background opacity": "Hintergrund-Deckkraft",
-  "Text size": "Textgröße"
+  "Text size": "Textgröße",
+  "Streamer mode": "Streamer-Modus (Text erst nach Antippen)",
+  "Speaking ring": "Farbe Sprech-Ring"
 }

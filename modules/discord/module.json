@@ -1,12 +1,12 @@
 {
   "id": "discord",
   "name": "Discord Sidekick",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "assembly": "DiscordSidekick.Module.dll",
   "class": "DiscordSidekick.Module",
   "description": "Discord auf der Xeneon Edge: Server und Kanäle durchblättern, sehen wer in welchem Sprachkanal ist, Calls beitreten und verlassen, Chats mitlesen, Benachrichtigungen, Teilnehmer im Call mit Lautstärke pro Person, Stumm/Taub. Braucht die Discord-Desktop-App und eine eigene (kostenlose) Discord-App – die Einrichtung führt dich Schritt für Schritt.",
-  "notes": "Neu: Discord Sidekick als Widget für die Xeneon Edge.",
+  "notes": "Neues Design wie der Discord-Client: Serverleiste oben, Kanalliste mit Kategorien und Spacern genau wie im Server (aufklappbar), Chat mit Datums-Trennern, „Neu“-Linie, Antworten, Link-Vorschauen und Stickern. Call im Flow-Stil: große Avatare mit Sprech-Ring, Auflegen per Gedrückthalten, Mikro halten = kurz sprechen. Neu: Streamer-Modus und Farbe des Sprech-Rings.",
   "references": [
     "System.Windows.Forms.dll",
     "System.Drawing.dll",

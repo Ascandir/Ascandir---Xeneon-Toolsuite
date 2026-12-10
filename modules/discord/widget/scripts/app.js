@@ -1,20 +1,19 @@
 /* Discord Sidekick – Widget für die Xeneon Edge.
- * Holt alles vom Toolsuite-Modul „Discord Sidekick“ (http://localhost:47820), das mit der Discord-Desktop-App spricht. */
+ * Aufbau wie der Discord-Client (Serverleiste oben, Kanalliste mit Kategorien und Spacern wie im Server),
+ * Call-Bereich im Stil von „Flow“. Daten kommen vom Toolsuite-Modul „Discord Sidekick“ (http://localhost:47820). */
 (function () {
   "use strict";
 
   var PORT = 47820;
   var BASE = (location.protocol === "http:" && location.port === String(PORT)) ? location.origin : "http://localhost:" + PORT;
   var DEMO = /[?&]demo\b/.test(location.search);
+  var MENTIONS = "@erwaehnungen";
 
-  var settings = { layoutMode: "Automatisch", mainPanel: "Chat", showToasts: true, accentColor: "#5865f2", bgOpacity: 92, uiScale: 100 };
-  var S = null;               // Zustand vom Modul
-  var guildData = {};         // Server-ID -> Kanäle
-  var chat = null;            // offener Chat
+  var settings = { layoutMode: "Automatisch", mainPanel: "Chat", showToasts: true, streamerMode: false, accentColor: "#5865f2", ringColor: "#23a55a", bgOpacity: 94, uiScale: 100 };
+  var S = null, guildData = {}, chat = null;
   var connected = false, everConnected = false;
-  var expanded = null;        // aufgeklappter Sprachkanal (Beitreten/Verlassen)
-  var lastNote = -1;
-  var busy = {};
+  var expanded = null, lastNote = -1, busy = {};
+  var revealed = {}, seenSnap = {};
   var ui = loadUi();
 
   // ------------------------------------------------------------------ Symbole
@@ -39,6 +38,11 @@
     plug: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0zM12 17v5"/></svg>'
   };
 
+  I.chev = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+  I.at = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg>';
+  I.signal = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="14" width="4" height="7" rx="1"/><rect x="10" y="9" width="4" height="12" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/></svg>';
+  I.forum = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H8l-4 3v-3a2 2 0 0 1-1-1.7V6a2 2 0 0 1 2-2zm16 4h1a2 2 0 0 1 2 2v7a2 2 0 0 1-1 1.7V22l-4-3h-5a2 2 0 0 1-2-2h7a2 2 0 0 0 2-2z"/></svg>';
+
   // ------------------------------------------------------------------ Hilfen
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -52,23 +56,21 @@
     var d = new Date(t); if (isNaN(d)) return "";
     var now = new Date(), y = new Date(now); y.setDate(now.getDate() - 1);
     if (sameDay(d, now)) return hm(d);
-    if (sameDay(d, y)) return "Gestern " + hm(d);
-    return pad(d.getDate()) + "." + pad(d.getMonth() + 1) + ". " + hm(d);
+    if (sameDay(d, y)) return "Gestern um " + hm(d);
+    return pad(d.getDate()) + "." + pad(d.getMonth() + 1) + "." + d.getFullYear() + " " + hm(d);
   }
-  function dayLabel(d) {
-    var now = new Date(), y = new Date(now); y.setDate(now.getDate() - 1);
-    if (sameDay(d, now)) return "Heute";
-    if (sameDay(d, y)) return "Gestern";
-    return d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
-  }
+  function dayLabel(d) { return d.getDate() + ". " + ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"][d.getMonth()] + " " + d.getFullYear(); }
   function loadUi() {
-    var d = { guild: "home", chat: null, view: "side" };
-    try { var s = JSON.parse(localStorage.getItem("ascandir.discord.ui") || "null"); if (s) { d.guild = s.guild || "home"; d.chat = s.chat || null; d.view = s.view || "side"; } } catch (e) { }
+    var d = { guild: "home", chat: null, view: "side", closed: {}, seen: {} };
+    try { var s = JSON.parse(localStorage.getItem("ascandir.discord.ui") || "null"); if (s) for (var k in d) if (s[k] != null) d[k] = s[k]; } catch (e) { }
     return d;
   }
   function saveUi() { try { localStorage.setItem("ascandir.discord.ui", JSON.stringify(ui)); } catch (e) { } }
   function isFav(id) { return !!(S && S.favorites.some(function (f) { return f.id === id; })); }
   function guildById(id) { return S && S.guilds.filter(function (g) { return g.id === id; })[0]; }
+  function online() { return connected && S && S.status.code === "Online"; }
+  function setHtml(el, h) { if (el._h !== h) { el.innerHTML = h; el._h = h; } }
+  function keepScroll(el, h) { if (el._h === h) return; var t = el.scrollTop; el.innerHTML = h; el._h = h; el.scrollTop = t; }
 
   // ------------------------------------------------------------------ Verbindung zum Modul
   function getJSON(path) {
@@ -94,12 +96,11 @@
 
   function fetchGuild() {
     var g = ui.guild;
-    var go = connected && S && S.status.code === "Online" && g && g !== "home" && (layout() !== "s" || ui.view === "side");
+    var go = online() && g && g !== "home" && (layout() !== "s" || ui.view === "side");
     if (!go) return Promise.resolve();
     return getJSON("/guild?id=" + encodeURIComponent(g)).then(function (d) {
       if (ui.guild !== g) return;
-      var old = guildData[g];
-      guildData[g] = d;
+      var old = guildData[g]; guildData[g] = d;
       if (!old || old.v !== d.v || old.loading !== d.loading) renderSide();
     }).catch(function () { });
   }
@@ -111,28 +112,26 @@
 
   function pollChat() {
     var id = ui.chat;
-    var go = connected && S && S.status.code === "Online" && id;
+    var go = online() && id && id !== MENTIONS;
     (go ? getJSON("/chat?id=" + encodeURIComponent(id) + "&v=" + (chat && chat.id === id ? chat.v : -1)).then(function (d) {
-      if (d.same) return;
-      if (ui.chat !== id) return;
+      if (d.same || ui.chat !== id) return;
       chat = d; renderChat();
     }).catch(function () { }) : Promise.resolve()).then(function () { setTimeout(pollChat, 700); });
   }
 
   function onState(d) {
-    var prev = S;
-    S = d;
-    // neue Benachrichtigungen als Einblendung
+    var prev = S; S = d;
     var top = S.notes.length ? S.notes[0].id : 0;
     if (lastNote >= 0 && settings.showToasts) S.notes.filter(function (n) { return n.id > lastNote; }).reverse().forEach(function (n) { toast(n); });
     lastNote = Math.max(lastNote, top);
-    if (!prev || prev.status.code !== S.status.code) { guildData = {}; renderAll(); return; }
-    renderRail(); renderCall(); renderTabs(); renderOverlay();
+    if (!prev || prev.status.code !== S.status.code) { guildData = {}; renderAll(); pollGuild(); return; }
+    renderServers(); renderCall(); renderBars(); renderTabs(); renderOverlay();
     if (ui.guild === "home" || callChanged(prev, S) || JSON.stringify(prev.favorites) !== JSON.stringify(S.favorites)) renderSide();
-    if (ui.guild === "home" && S.unread && (layout() !== "s" || ui.view === "side")) act({ do: "notesRead" });
     renderChatHead();
+    if (ui.chat === MENTIONS) renderChat();
+    if (S.unread && (ui.chat === MENTIONS || ui.guild === "home") && (layout() === "l" || ui.view !== "call")) act({ do: "notesRead" });
   }
-  function callChanged(a, b) { return JSON.stringify(a.call && [a.call.id, a.call.members.length]) !== JSON.stringify(b.call && [b.call.id, b.call.members.length]); }
+  function callChanged(a, b) { return JSON.stringify(a.call && a.call.members.map(function (m) { return m.id + (m.speaking ? 1 : 0) + (m.selfMute ? 1 : 0); }).concat(a.call.id)) !== JSON.stringify(b.call && b.call.members.map(function (m) { return m.id + (m.speaking ? 1 : 0) + (m.selfMute ? 1 : 0); }).concat(b.call.id)); }
 
   // ------------------------------------------------------------------ Layout
   function layout() {
@@ -141,7 +140,7 @@
     if (m.indexOf("Mittel") === 0) return "m";
     if (m.indexOf("Klein") === 0) return "s";
     var w = window.innerWidth / (settings.uiScale / 100);
-    return w >= 1050 ? "l" : w >= 620 ? "m" : "s";
+    return w >= 1100 ? "l" : w >= 640 ? "m" : "s";
   }
   function applyLayout() {
     var l = layout(), b = document.body;
@@ -149,152 +148,175 @@
     b.classList.toggle("main-call", settings.mainPanel === "Call");
     if (l === "m" && ui.view === "side") ui.view = settings.mainPanel === "Call" ? "call" : "chat";
     b.setAttribute("data-view", ui.view);
-    var call = $("call"); b.classList.toggle("narrow", false);
-    if (call && call.offsetWidth && call.offsetWidth < 330) call.classList.add("narrow"); else if (call) call.classList.remove("narrow");
+    var call = $("call"); if (call) call.classList.toggle("narrow", !!call.offsetWidth && call.offsetWidth < 330);
   }
-  function setView(v) { ui.view = v; saveUi(); applyLayout(); renderTabs(); if (v === "side" && ui.guild === "home" && S && S.unread) act({ do: "notesRead" }); }
+  function setView(v) { ui.view = v; saveUi(); applyLayout(); renderTabs(); pollGuild(); }
 
   // ------------------------------------------------------------------ Darstellung
-  function renderAll() { applyLayout(); renderRail(); renderSide(); renderChat(); renderCall(); renderTabs(); renderOverlay(); }
-
-  function online() { return connected && S && S.status.code === "Online"; }
+  function renderAll() { applyLayout(); renderServers(); renderSide(); renderBars(); renderChat(); renderCall(); renderTabs(); renderOverlay(); }
 
   function renderOverlay() {
     var o = $("overlay");
     if (online()) { o.hidden = true; return; }
-    o.hidden = false; o.className = "";
+    o.hidden = false;
     var title, text;
-    if (!connected) { title = "Toolsuite nicht erreichbar"; text = "Läuft die Ascandir Xeneon Toolsuite und ist das Modul „Discord Sidekick“ installiert und eingeschaltet?"; }
+    if (!connected) { title = "Toolsuite nicht erreichbar"; text = esc("Läuft die Ascandir Xeneon Toolsuite und ist das Modul „Discord Sidekick“ installiert und eingeschaltet?"); }
     else {
       var c = S.status.code;
       title = { NoApp: "Einrichtung nötig", NeedLogin: "Mit Discord verbinden", Authorizing: "In Discord bestätigen", NoDiscord: "Discord läuft nicht", Connecting: "Verbinde …", Off: "Sidekick pausiert", Error: "Problem mit Discord" }[c] || "Discord";
-      text = S.status.text;
+      text = esc(S.status.text);
       if (c === "NoApp" || c === "NeedLogin") text += "<br>Öffne die Toolsuite → Discord Sidekick.";
     }
-    o.innerHTML = I.plug + "<b>" + esc(title) + "</b><p>" + (connected ? text : esc(text)) + "</p>";
+    o.innerHTML = I.plug + "<b>" + esc(title) + "</b><p>" + text + "</p>";
   }
 
-  function renderRail() {
-    var r = $("rail");
-    if (!S) { r.innerHTML = ""; return; }
+  // ---------- Serverleiste oben
+  function renderServers() {
+    var r = $("servers");
+    if (!S) { setHtml(r, ""); return; }
     var callG = S.call && S.call.guildId;
-    var h = '<button class="home' + (ui.guild === "home" ? " on" : "") + '" data-act="guild" data-id="home" title="Start">' + I.home +
-      (S.unread ? '<span class="badge">' + (S.unread > 99 ? "99+" : S.unread) + "</span>" : "") + "</button><div class=\"sep\"></div>";
+    var h = '<button class="srv home' + (ui.guild === "home" ? " on" : "") + '" data-act="guild" data-id="home" title="Start">' + I.home +
+      (S.unread ? '<span class="badge">' + (S.unread > 99 ? "99+" : S.unread) + "</span>" : "") + '</button><span class="srvsep"></span>';
     S.guilds.forEach(function (g) {
-      h += '<button class="gicon' + (ui.guild === g.id ? " on" : "") + (callG === g.id ? " live" : "") + '" data-act="guild" data-id="' + esc(g.id) + '" title="' + esc(g.name) + '">' +
-        (g.icon ? '<img src="' + esc(img(g.icon)) + '" alt="" />' : esc(initials(g.name))) + "</button>";
+      h += '<button class="srv' + (ui.guild === g.id ? " on" : "") + '" data-act="guild" data-id="' + esc(g.id) + '" title="' + esc(g.name) + '">' +
+        (g.icon ? '<img src="' + esc(img(g.icon)) + '" alt="" />' : esc(initials(g.name))) +
+        (callG === g.id ? '<span class="vdot">' + I.speaker + "</span>" : "") + "</button>";
     });
-    if (r._h !== h) { r.innerHTML = h; r._h = h; }
+    setHtml(r, h);
   }
 
-  function keepScroll(el, html) {
-    if (el._h === html) return;
-    var top = el.scrollTop; el.innerHTML = html; el._h = html; el.scrollTop = top;
-  }
-
+  // ---------- Kanalliste wie im Server
   function renderSide() {
     var head = $("sideHead"), body = $("sideBody");
-    if (!S) { head.innerHTML = ""; body.innerHTML = ""; return; }
-    if (ui.guild === "home") {
-      head.innerHTML = '<span class="htitle">Start</span>';
-      keepScroll(body, homeHtml());
-      return;
-    }
+    if (!S) { setHtml(head, ""); setHtml(body, ""); return; }
+    if (ui.guild === "home") { setHtml(head, '<span class="htitle">Start</span>'); keepScroll(body, homeHtml()); return; }
     var g = guildById(ui.guild);
     if (!g) { ui.guild = "home"; saveUi(); renderSide(); return; }
-    head.innerHTML = '<span class="htitle">' + esc(g.name) + "</span>";
+    setHtml(head, '<span class="htitle">' + esc(g.name) + "</span>" + I.chev.replace("<svg", '<svg class="hico" style="width:1rem;height:1rem"'));
     var d = guildData[g.id];
     if (!d || d.loading) { keepScroll(body, '<div class="empty">Lade Kanäle …</div>'); return; }
     if (d.error) { keepScroll(body, '<div class="empty">' + esc(d.error) + "</div>"); return; }
-    var text = d.channels.filter(function (c) { return c.kind === "text"; }), voice = d.channels.filter(function (c) { return c.kind === "voice"; });
-    var h = "";
-    if (text.length) { h += '<div class="cat">Textkanäle</div>'; text.forEach(function (c) { h += textRow(c, g); }); }
-    if (voice.length) { h += '<div class="cat">Sprachkanäle</div>'; voice.forEach(function (c) { h += voiceRow(c, g); }); }
+    var h = "", cat = null, closed = false, anyCat = d.channels.some(function (c) { return c.kind === "cat"; });
+    var callId = S.call && S.call.id;
+    d.channels.forEach(function (c) {
+      if (c.kind === "cat") {
+        cat = c.id; closed = !!ui.closed[c.id];
+        h += '<button class="cat' + (closed ? " closed" : "") + '" data-act="cat" data-id="' + esc(c.id) + '"><span class="cn">' + esc(c.name) + "</span>" + I.chev.replace("<svg", '<svg class="chev"') + "</button>";
+        return;
+      }
+      // Zugeklappt: wie im Client nur den offenen Chat und den eigenen Sprachkanal zeigen
+      if (closed && c.id !== ui.chat && c.id !== callId) return;
+      h += c.kind === "voice" ? voiceRow(c, g) : textRow(c, g);
+    });
+    if (!anyCat && d.channels.length) {
+      // Discord hat keine Kategorien geliefert: wenigstens Text- und Sprachkanäle trennen
+      var t = d.channels.filter(function (c) { return c.kind === "text"; }), v = d.channels.filter(function (c) { return c.kind === "voice"; });
+      if (t.length && v.length && t.every(function (c, i) { return d.channels.indexOf(c) < d.channels.indexOf(v[0]); })) {
+        h = '<div class="cat plain">Textkanäle</div>' + t.map(function (c) { return textRow(c, g); }).join("") + '<div class="cat plain">Sprachkanäle</div>' + v.map(function (c) { return voiceRow(c, g); }).join("");
+      }
+    }
     if (!h) h = '<div class="empty">Keine Kanäle sichtbar.</div>';
     keepScroll(body, h);
   }
 
-  function textRow(c, g, iconUrl) {
-    var fav = isFav(c.id);
-    return '<button class="ch' + (ui.chat === c.id ? " on" : "") + '" data-act="chat" data-id="' + esc(c.id) + '">' +
-      (iconUrl ? av(iconUrl) : '<span class="ico">' + I.hash + "</span>") +
-      '<span class="name">' + esc(c.name) + "</span>" + (c.sub ? '<span class="sub">' + esc(c.sub) + "</span>" : "") +
-      '<span class="star' + (fav ? " fav" : "") + '" data-act="fav" data-id="' + esc(c.id) + '" data-name="' + esc(c.name) + '" data-guild="' + esc(g ? g.id : "") + '" data-type="' + (c.type != null ? c.type : 0) + '">' + I.star + "</span></button>";
+  function starHtml(id, name, gid, type) {
+    return '<span class="star' + (isFav(id) ? " fav" : "") + '" data-act="fav" data-id="' + esc(id) + '" data-name="' + esc(name) + '" data-guild="' + esc(gid || "") + '" data-type="' + type + '">' + I.star + "</span>";
   }
 
-  function voiceRow(c, g) {
+  function textRow(c, g, iconUrl) {
+    var dm = c.type === 1 || c.type === 3;
+    return '<button class="ch' + (ui.chat === c.id ? " on" : "") + '" data-act="chat" data-id="' + esc(c.id) + '">' +
+      (iconUrl ? av(iconUrl) : '<span class="ico">' + (dm ? I.chat : I.hash) + "</span>") +
+      '<span class="name">' + esc(c.name) + "</span>" + (c.sub ? '<span class="sub">' + esc(c.sub) + "</span>" : "") +
+      starHtml(c.id, c.name, g ? g.id : "", c.type != null ? c.type : 0) + "</button>";
+  }
+
+  function voiceRow(c, g, sub) {
     var cur = S.call && S.call.id === c.id;
-    var fav = isFav(c.id);
     var members = cur ? S.call.members : (c.members || []);
-    var h = '<button class="ch' + (cur ? " current" : "") + (expanded === c.id ? " on" : "") + '" data-act="voice" data-id="' + esc(c.id) + '">' +
+    var h = '<button class="ch voice' + (cur ? " current" : "") + (expanded === c.id ? " on" : "") + '" data-act="voice" data-id="' + esc(c.id) + '">' +
       '<span class="ico">' + I.speaker + '</span><span class="name">' + esc(c.name) + "</span>" +
-      (c.limit ? '<span class="sub">' + members.length + "/" + c.limit + "</span>" : (members.length ? '<span class="sub">' + members.length + "</span>" : "")) +
-      '<span class="star' + (fav ? " fav" : "") + '" data-act="fav" data-id="' + esc(c.id) + '" data-name="' + esc(c.name) + '" data-guild="' + esc(g ? g.id : "") + '" data-type="2">' + I.star + "</span></button>";
+      (sub ? '<span class="sub">' + esc(sub) + "</span>" : "") +
+      (c.limit ? '<span class="sub limit">' + pad(members.length) + "/" + pad(c.limit) + "</span>" : "") +
+      starHtml(c.id, c.name, g ? g.id : "", 2) + "</button>";
     if (expanded === c.id) {
-      h += '<div class="joinbar">' + (cur ? '<button class="btn stop" data-act="leave">' + I.leave + "Verlassen</button>" : '<button class="btn go" data-act="join" data-id="' + esc(c.id) + '">' + I.speaker + (S.call ? "Wechseln" : "Beitreten") + "</button>") + "</div>";
+      h += '<div class="joinbar">' + (cur ? '<button class="btn stop" data-act="leave">' + I.leave + "Verlassen</button>"
+        : '<button class="btn go" data-act="join" data-id="' + esc(c.id) + '">' + I.speaker + (S.call ? "Wechseln" : "Beitreten") + "</button>") + "</div>";
     }
     if (members.length) {
       h += '<div class="vmembers">';
       members.forEach(function (m) {
-        h += '<div class="vm">' + av(m.avatar, "", m.speaking) + '<span class="n">' + esc(m.name) + "</span>" +
-          (m.stream ? '<span class="live-tag">LIVE</span>' : "") + '<span class="st">' + stateIcons(m, true) + "</span></div>";
+        h += '<div class="vm' + (m.speaking ? " speak" : "") + '">' + av(m.avatar, "", m.speaking) + '<span class="n">' + esc(m.name) + "</span>" +
+          '<span class="st">' + (m.stream ? '<span class="live-tag">LIVE</span>' : "") + stateIcons(m) + "</span></div>";
       });
       h += "</div>";
     }
     return h;
   }
 
-  function stateIcons(m, small) {
+  function stateIcons(m) {
     var h = "";
     if (m.video) h += "<span>" + I.video + "</span>";
     if (m.deaf || m.selfDeaf) h += '<span class="red">' + I.headOff + "</span>";
     else if (m.mute || m.selfMute) h += '<span class="red">' + I.micOff + "</span>";
-    if (m.localMute) h += '<span class="red" title="von dir stumm">' + I.speaker + "</span>";
     return h;
   }
 
   function homeHtml() {
     var h = "";
     if (S.favorites.length) {
-      h += '<div class="cat">Favoriten</div>';
+      h += '<div class="cat plain">Favoriten</div>';
       S.favorites.forEach(function (f) {
-        var g = guildById(f.guildId);
-        var sub = g ? g.name : (f.guildName || "");
-        if (f.type === 2) {
-          var cur = S.call && S.call.id === f.id;
-          h += '<button class="ch' + (cur ? " current" : "") + (expanded === f.id ? " on" : "") + '" data-act="voice" data-id="' + esc(f.id) + '"><span class="ico">' + I.speaker + '</span><span class="name">' + esc(f.name) + '</span><span class="sub">' + esc(sub) + '</span><span class="star fav" data-act="fav" data-id="' + esc(f.id) + '">' + I.star + "</span></button>";
-          if (expanded === f.id) h += '<div class="joinbar">' + (cur ? '<button class="btn stop" data-act="leave">' + I.leave + "Verlassen</button>" : '<button class="btn go" data-act="join" data-id="' + esc(f.id) + '">' + I.speaker + (S.call ? "Wechseln" : "Beitreten") + "</button>") + "</div>";
-        } else {
-          h += textRow({ id: f.id, name: f.name, sub: sub, type: f.type }, g, f.type === 1 ? f.icon : null);
-        }
+        var g = guildById(f.guildId), sub = g ? g.name : (f.guildName || "");
+        if (f.type === 2) h += voiceRow({ id: f.id, name: f.name, members: [] }, g, sub);
+        else h += textRow({ id: f.id, name: f.name, sub: sub, type: f.type }, g, f.type === 1 ? f.icon : null);
       });
     }
     if (S.recent.length) {
-      h += '<div class="cat">Zuletzt</div>';
-      S.recent.slice(0, 10).forEach(function (f) { h += textRow({ id: f.id, name: f.name, type: f.type }, null, f.icon || null); });
+      h += '<div class="cat plain">Direktnachrichten</div>';
+      S.recent.slice(0, 12).forEach(function (f) { h += textRow({ id: f.id, name: f.name, type: f.type }, null, f.icon || null); });
     }
-    h += '<div class="cat">Benachrichtigungen' + (S.notes.length ? '<button data-act="notesClear">Leeren</button>' : "") + "</div>";
-    if (!S.notes.length) h += '<div class="empty" style="padding:.8rem">Noch keine. Neue Nachrichten an dich und Erwähnungen erscheinen hier.</div>';
-    S.notes.forEach(function (n) {
-      h += '<button class="note" data-act="note" data-id="' + esc(n.channelId) + '" data-name="' + esc(n.title) + '">' + av(n.icon) +
-        '<span class="tb"><span class="tt"><span>' + esc(n.title) + '</span><span class="when">' + esc(when(n.time)) + '</span></span><span class="tx">' + esc(n.body) + "</span></span></button>";
-    });
-    if (!S.favorites.length && !S.recent.length) h = '<div class="empty" style="padding:.6rem .8rem 0">Tipp: Mit dem ' + '<span style="color:var(--yellow)">★</span>' + " neben einem Kanal landet er hier als Favorit.</div>" + h;
+    if (!h) h = '<div class="empty">' + I.star + "Mit dem ★ neben einem Kanal landet er hier.<br>Leute, die dir schreiben, erscheinen hier als Direktnachricht.</div>";
     return h;
   }
 
+  // ---------- Leisten unten links (Sprachverbindung, eigener Nutzer)
+  function renderBars() {
+    var vb = $("voiceBar"), ub = $("userBar");
+    if (!online()) { setHtml(vb, ""); setHtml(ub, ""); return; }
+    var c = S.call, v = S.voice;
+    setHtml(vb, c ? '<div class="vt"><div class="vs">' + I.signal + 'Sprachverbindung hergestellt</div><div class="vc">' + esc(c.name) + (c.guildName ? " / " + esc(c.guildName) : "") + "</div></div>" +
+      '<button class="ub danger hold" data-hold="leave" title="Gedrückt halten zum Auflegen">' + I.leave + "</button>" : "");
+    setHtml(ub, (S.me ? av(S.me.avatar) + '<span class="un">' + esc(S.me.name) + "</span>" : '<span class="un"></span>') +
+      '<button class="ub' + (v.mute ? " on" : "") + '" data-ptt="1" title="Mikrofon (halten = kurz sprechen)">' + (v.mute ? I.micOff : I.mic) + "</button>" +
+      '<button class="ub' + (v.deaf ? " on" : "") + '" data-act="deaf" title="Ton">' + (v.deaf ? I.headOff : I.head) + "</button>" +
+      '<button class="ub" data-act="self" title="Lautstärke">' + I.gear + "</button>");
+  }
+
   // ---------- Chat
+  function chatTabs() {
+    var list = [];
+    S.favorites.forEach(function (f) { if (f.type !== 2) list.push(f); });
+    S.recent.slice(0, 4).forEach(function (f) { if (!list.some(function (x) { return x.id === f.id; })) list.push(f); });
+    if (ui.chat && ui.chat !== MENTIONS && !list.some(function (x) { return x.id === ui.chat; }))
+      list.unshift({ id: ui.chat, name: chat && chat.id === ui.chat ? chat.name : "…", type: chat && chat.id === ui.chat ? chat.type : 0 });
+    var h = '<button class="ctab' + (ui.chat === MENTIONS ? " on" : "") + '" data-act="chat" data-id="' + MENTIONS + '">' + I.at + "<span>Erwähnungen</span>" + (S.unread ? '<span class="badge">' + S.unread + "</span>" : "") + "</button>";
+    list.forEach(function (f) {
+      var dm = f.type === 1 || f.type === 3;
+      h += '<button class="ctab' + (ui.chat === f.id ? " on" : "") + '" data-act="chat" data-id="' + esc(f.id) + '">' + (dm && f.icon ? av(f.icon) : (dm ? I.chat : I.hash)) + "<span>" + esc(f.name || "…") + "</span></button>";
+    });
+    return h;
+  }
+
   function renderChatHead() {
     var head = $("chatHead");
-    if (!ui.chat) { head.innerHTML = '<span class="htitle">Chat</span>'; return; }
-    var name = chat && chat.id === ui.chat ? (chat.name || "") : "";
-    var g = chat && chat.guildId ? guildById(chat.guildId) : null;
-    var dm = chat && (chat.type === 1 || chat.type === 3);
-    var h = '<span class="ico" style="width:1.3rem;height:1.3rem;opacity:.7;flex:none">' + (dm ? I.chat : I.hash) + '</span><span class="htitle">' + esc(name) +
-      (g ? ' <span class="hsub">· ' + esc(g.name) + "</span>" : "") + "</span>" +
-      '<button class="hbtn icon" data-act="fav" data-id="' + esc(ui.chat) + '" data-name="' + esc(name) + '" data-guild="' + esc(chat && chat.guildId || "") + '" data-type="' + (dm ? 1 : 0) + '" style="color:' + (isFav(ui.chat) ? "var(--yellow)" : "var(--dim)") + '">' + I.star + "</button>" +
-      '<button class="hbtn" data-act="open" data-id="' + esc(ui.chat) + '">' + I.open + "<span>In Discord</span></button>";
-    if (head._h !== h) { head.innerHTML = h; head._h = h; }
+    if (!S) { setHtml(head, ""); return; }
+    var h = '<div class="ctabs">' + chatTabs() + "</div>";
+    if (ui.chat && ui.chat !== MENTIONS) {
+      var dm = chat && (chat.type === 1 || chat.type === 3);
+      h += '<button class="hbtn icon" data-act="fav" data-id="' + esc(ui.chat) + '" data-name="' + esc(chat && chat.name || "") + '" data-guild="' + esc(chat && chat.guildId || "") + '" data-type="' + (dm ? 1 : 0) + '" style="color:' + (isFav(ui.chat) ? "var(--yellow)" : "var(--dim)") + '">' + I.star + "</button>";
+    }
+    setHtml(head, h);
   }
 
   function fmt(text, mentions) {
@@ -318,95 +340,121 @@
     return s.replace(/\u0000(\d+)\u0000/g, function (_, i) { return codes[+i]; });
   }
 
+  function newer(a, b) { return a.length !== b.length ? a.length > b.length : a > b; }
+  function onlyEmoji(t) { return /^(\s*(<a?:\w+:\d+>|\p{Extended_Pictographic}️?)\s*){1,3}$/u.test(t || ""); }
+
+  function messageHtml(m, i) {
+    var h = '<div class="m">';
+    if (m.reply) h += '<div class="reply">' + av(m.reply.avatar) + "<b>@" + esc(m.reply.author) + "</b><span>" + esc(m.reply.content) + "</span></div>";
+    var hide = settings.streamerMode && !revealed[m.id];
+    if (m.content) h += '<div class="txt' + (onlyEmoji(m.content) ? " big-emoji" : "") + (hide ? " hidden" : "") + '"' + (hide ? ' data-act="reveal" data-id="' + esc(m.id) + '"' : "") + ">" + fmt(m.content, m.mentions) + (m.edited ? '<span class="edited">(bearbeitet)</span>' : "") + "</div>";
+    (m.attachments || []).forEach(function (a) {
+      h += '<div class="att">' + (a.image ? '<img src="' + esc(img(a.url)) + '" alt="" loading="lazy" />' : '<span class="file">' + I.file + esc(a.name) + "</span>") + "</div>";
+    });
+    (m.stickers || []).forEach(function (u) { h += '<div class="sticker"><img src="' + esc(img(u)) + '" alt="" /></div>'; });
+    (m.embeds || []).forEach(function (e) {
+      if (e.big && e.thumb) { h += '<div class="embed big"><img src="' + esc(img(e.thumb)) + '" alt="" loading="lazy" /></div>'; return; }
+      if (!e.title && !e.description && !e.thumb) return;
+      h += '<div class="embed"' + (e.color ? ' style="border-left-color:' + esc(e.color) + '"' : "") + '><div class="eb">' + (e.provider ? '<div class="ep">' + esc(e.provider) + "</div>" : "") +
+        (e.title ? '<div class="et">' + esc(e.title) + "</div>" : "") + (e.description ? '<div class="ed">' + esc(e.description) + "</div>" : "") + "</div>" +
+        (e.thumb ? '<img src="' + esc(img(e.thumb)) + '" alt="" loading="lazy" />' : "") + "</div>";
+    });
+    return h + "</div>";
+  }
+
   function renderChat() {
     renderChatHead();
-    var body = $("chatBody");
-    if (!ui.chat) {
-      body._h = null;
-      body.innerHTML = '<div class="spacer"></div><div class="empty">' + I.chat + "Tippe links auf einen Textkanal oder eine Unterhaltung, um mitzulesen.</div><div class=\"spacer\"></div>";
+    var body = $("chatBody"), foot = $("chatFoot");
+    if (!S) { setHtml(body, ""); setHtml(foot, ""); return; }
+    if (ui.chat === MENTIONS) {
+      var h0 = '<div class="spacer"></div>';
+      if (!S.notes.length) h0 += '<div class="empty">' + I.bell + "Noch keine Erwähnungen oder Nachrichten an dich.</div>";
+      S.notes.slice().reverse().forEach(function (n) {
+        h0 += '<button class="note" data-act="note" data-id="' + esc(n.channelId) + '">' + av(n.icon) + '<span class="tb"><span class="tt"><span>' + esc(n.title) + '</span><span class="when">' + esc(when(n.time)) + '</span></span><span class="tx">' + esc(n.body) + "</span></span></button>";
+      });
+      setHtml(body, h0); body.scrollTop = body.scrollHeight;
+      setHtml(foot, S.notes.length ? '<div class="readonly"><span>Tippe eine Benachrichtigung an, um den Chat zu öffnen.</span><button class="btn" data-act="notesClear">Leeren</button></div>' : "");
       return;
     }
-    if (!chat || chat.id !== ui.chat) { body._h = null; body.innerHTML = '<div class="empty">Lade Nachrichten …</div>'; return; }
+    if (!ui.chat) {
+      setHtml(body, '<div class="spacer"></div><div class="empty">' + I.chat + "Tippe links auf einen Textkanal, um mitzulesen.</div><div class=\"spacer\"></div>");
+      setHtml(foot, ""); return;
+    }
+    if (!chat || chat.id !== ui.chat) { setHtml(body, '<div class="empty">Lade Nachrichten …</div>'); return; }
+    setHtml(foot, '<div class="readonly"><span>Nachricht an ' + (chat.type === 1 || chat.type === 3 ? "@" : "#") + esc(chat.name || "") + ' – schreiben geht nur in Discord</span><button class="btn" data-act="open" data-id="' + esc(chat.id) + '">' + I.open + "In Discord</button></div>");
     var h = '<div class="spacer"></div>';
     if (chat.error) h += '<div class="empty">' + esc(chat.error) + "</div>";
     else if (!chat.messages.length) h += '<div class="empty">Keine Nachrichten (oder Discord gibt für diesen Kanal keine heraus).</div>';
-    var prev = null;
-    chat.messages.forEach(function (m) {
+    if (seenSnap.id !== chat.id) seenSnap = { id: chat.id, val: ui.seen[chat.id] };
+    var seen = seenSnap.val, prev = null, newDone = false, group = "";
+    function flush() { if (group) { h += group + "</div></div>"; group = ""; } }
+    chat.messages.forEach(function (m, i) {
       var d = new Date(m.time);
-      if (!prev || !sameDay(new Date(prev.time), d)) { h += '<div class="daysep">' + esc(dayLabel(d)) + "</div>"; prev = null; }
-      var first = !prev || prev.authorId !== m.authorId || (d - new Date(prev.time)) > 5 * 60000;
-      h += '<div class="msg' + (first ? " first" : "") + '">' + (first ? av(m.avatar) : '<span class="gut"></span>') + '<div class="body">';
-      if (first) h += '<div class="meta"><span class="who" style="' + (m.color ? "color:" + esc(m.color) : "") + '">' + esc(m.author) + "</span>" + (m.bot ? '<span class="bot">BOT</span>' : "") + '<span class="when">' + esc(when(m.time)) + "</span></div>";
-      if (m.content) h += '<div class="txt">' + fmt(m.content, m.mentions) + (m.edited ? '<span class="edited">(bearbeitet)</span>' : "") + "</div>";
-      (m.attachments || []).forEach(function (a) {
-        h += '<div class="att">' + (a.image ? '<img src="' + esc(img(a.url)) + '" alt="" loading="lazy" />' : '<span class="file">' + I.file + esc(a.name) + "</span>") + "</div>";
-      });
-      if (m.embeds && !m.content) h += '<div class="embeds">[Eingebetteter Inhalt]</div>';
-      h += "</div></div>";
+      var newDay = !prev || !sameDay(new Date(prev.time), d);
+      var isNew = !newDone && seen && newer(String(m.id), String(seen));
+      if (newDay || isNew) flush();
+      if (newDay) h += '<div class="daysep"><span>' + esc(dayLabel(d)) + "</span>" + (isNew ? '<span class="n" style="position:absolute;right:0;top:.05rem;padding:.08rem .6rem;border-radius:1rem;font-size:.72rem;font-weight:700;background:var(--accent);color:#fff">Neu</span>' : "") + "</div>";
+      else if (isNew) h += '<div class="newsep"><span class="n">Neu</span></div>';
+      if (isNew) newDone = true;
+      var first = newDay || isNew || !prev || prev.authorId !== m.authorId || (d - new Date(prev.time)) > 7 * 60000 || m.reply;
+      if (first) {
+        flush();
+        group = '<div class="mg">' + av(m.avatar) + '<div class="body"><div class="meta"><span class="who" style="' + (m.color ? "color:" + esc(m.color) : "") + '">' + esc(m.author) + "</span>" +
+          (m.bot ? '<span class="bot">BOT</span>' : "") + '<span class="when">' + esc(when(m.time)) + "</span></div>";
+      }
+      group += messageHtml(m, i);
       prev = m;
     });
+    flush();
     if (body._h === h) return;
-    var atBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 60 || body._chat !== chat.id;
+    var atBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 80 || body._chat !== chat.id;
     body.innerHTML = h; body._h = h; body._chat = chat.id;
     if (atBottom) body.scrollTop = body.scrollHeight;
     var imgs = body.querySelectorAll("img");
     for (var i = 0; i < imgs.length; i++) imgs[i].addEventListener("load", function () { if (atBottom) body.scrollTop = body.scrollHeight; });
-    var ro = $("chat").querySelector(".readonly");
-    if (!ro) {
-      ro = document.createElement("div"); ro.className = "readonly";
-      ro.innerHTML = "<span>Schreiben geht nur in Discord selbst.</span>";
-      $("chat").appendChild(ro);
-    }
+    // gelesen bis zur letzten Nachricht (für die „Neu“-Linie beim nächsten Öffnen)
+    var last = chat.messages.length ? chat.messages[chat.messages.length - 1].id : null;
+    if (last && ui.seenPending !== chat.id + last) { ui.seenPending = chat.id + last; clearTimeout(renderChat._t); var cid = chat.id; renderChat._t = setTimeout(function () { ui.seen[cid] = last; saveUi(); }, 4000); }
   }
 
-  // ---------- Call
+  // ---------- Call (Flow-Stil)
   function renderCall() {
     var head = $("callHead"), body = $("callBody"), ctl = $("callCtl");
-    if (!S) { head.innerHTML = ""; body.innerHTML = ""; ctl.innerHTML = ""; return; }
+    if (!S) { setHtml(head, ""); setHtml(body, ""); setHtml(ctl, ""); return; }
     var c = S.call;
-    var hh = c ? '<span class="ico" style="width:1.3rem;height:1.3rem;color:var(--green);flex:none">' + I.speaker + '</span><span class="htitle">' + esc(c.name) +
-      (c.guildName ? ' <span class="hsub">· ' + esc(c.guildName) + "</span>" : "") + '</span><span class="hsub">' + c.members.length + "</span>"
-      : '<span class="htitle">Kein Call</span>';
-    if (head._h !== hh) { head.innerHTML = hh; head._h = hh; }
+    setHtml(head, c ? '<span class="hico" style="color:var(--green)">' + I.speaker + '</span><span class="htitle">' + esc(c.name) + (c.guildName ? ' <span class="hsub">· ' + esc(c.guildName) + "</span>" : "") + '</span><span class="hsub">' + c.members.length + "</span>" : '<span class="htitle">Kein Call</span>');
     var h;
     if (!c) {
       body.className = "scroll none";
       var favs = S.favorites.filter(function (f) { return f.type === 2; });
-      h = '<div class="empty">' + I.users + "Du bist in keinem Sprachkanal.";
-      if (favs.length) {
-        h += '<div style="margin-top:.8rem;text-align:left">';
-        favs.forEach(function (f) { var g = guildById(f.guildId); h += '<button class="ch" data-act="join" data-id="' + esc(f.id) + '"><span class="ico">' + I.speaker + '</span><span class="name">' + esc(f.name) + '</span><span class="sub">' + esc(g ? g.name : f.guildName) + "</span></button>"; });
-        h += "</div>";
-      } else h += "<br>Tippe links auf einen Sprachkanal und dann auf „Beitreten“.";
-      h += "</div>";
+      h = '<div class="empty">' + I.users + "Du bist in keinem Sprachkanal." + (favs.length ? "" : "<br>Tippe links auf einen Sprachkanal und dann auf „Beitreten“.") + "</div>";
+      favs.forEach(function (f) { var g = guildById(f.guildId); h += '<button class="ch voice" data-act="join" data-id="' + esc(f.id) + '"><span class="ico">' + I.speaker + '</span><span class="name">' + esc(f.name) + '</span><span class="sub">' + esc(g ? g.name : f.guildName) + "</span></button>"; });
     } else {
       body.className = "scroll";
       h = "";
       c.members.forEach(function (m) {
-        h += '<button class="pc' + (m.speaking ? " speak" : "") + '" data-act="member" data-id="' + esc(m.id) + '">' + av(m.avatar, "", m.speaking) +
-          '<span class="n">' + esc(m.name) + (m.me ? " (du)" : "") + "</span>" +
-          '<span class="vol' + (m.volume !== 100 && !m.me ? " changed" : "") + '">' + (m.me ? "" : (m.volume !== 100 ? m.volume + " %" : "")) + "</span>" +
-          '<span class="icons">' + stateIcons(m).replace(/<span>/g, "<span>") + "</span>" + (m.stream ? '<span class="live-tag">LIVE</span>' : "") + "</button>";
+        var b = stateIcons(m);
+        h += '<button class="pc' + (m.speaking ? " speak" : "") + '" data-act="member" data-id="' + esc(m.id) + '"><span class="ring">' + av(m.avatar) +
+          (b ? '<span class="badges">' + b + "</span>" : "") + "</span>" + (m.stream ? '<span class="live-tag">LIVE</span>' : "") +
+          '<span class="n">' + esc(m.name) + "</span>" + '<span class="vol">' + (!m.me && (m.volume !== 100 || m.localMute) ? (m.localMute ? "stumm für dich" : m.volume + " %") : "") + "</span></button>";
       });
     }
-    if (body._h !== h) { body.innerHTML = h; body._h = h; }
+    setHtml(body, h);
     var v = S.voice;
-    var ch = '<button class="cbtn' + (v.mute ? " on" : "") + '" data-act="mute" title="Mikrofon">' + (v.mute ? I.micOff : I.mic) + '<span class="lbl">' + (v.mute ? "Stumm" : "Mikro") + "</span></button>" +
-      '<button class="cbtn' + (v.deaf ? " on" : "") + '" data-act="deaf" title="Ton">' + (v.deaf ? I.headOff : I.head) + '<span class="lbl">' + (v.deaf ? "Taub" : "Ton") + "</span></button>" +
+    setHtml(ctl, '<button class="cbtn' + (v.mute ? " on" : "") + '" data-ptt="1" title="Tippen: stumm · Halten: kurz sprechen">' + (v.mute ? I.micOff : I.mic) + '<span class="lbl">' + (v.mute ? "Stumm" : "Mikro") + "</span></button>" +
+      '<button class="cbtn' + (v.deaf ? " on" : "") + '" data-act="deaf">' + (v.deaf ? I.headOff : I.head) + '<span class="lbl">' + (v.deaf ? "Taub" : "Ton") + "</span></button>" +
       '<button class="cbtn icon" data-act="self" title="Lautstärke">' + I.gear + "</button>" +
-      '<button class="cbtn leave" data-act="leave"' + (c ? "" : " disabled") + ' title="Verlassen">' + I.leave + "</button>";
-    if (ctl._h !== ch) { ctl.innerHTML = ch; ctl._h = ch; }
+      '<button class="cbtn leave hold" data-hold="leave"' + (c ? "" : " disabled") + ' title="Gedrückt halten zum Auflegen">' + I.leave + '<span class="lbl">Halten</span></button>');
   }
 
   function renderTabs() {
     var t = $("tabs"); if (!t) return;
-    var l = layout();
     var n = S && S.call ? S.call.members.length : 0;
-    var h = '<button class="tab' + (ui.view === "side" ? " on" : "") + '" data-act="view" data-v="side">' + I.list + "<span>Kanäle</span>" + (S && S.unread ? '<span class="badge">' + S.unread + "</span>" : "") + "</button>" +
-      '<button class="tab' + (ui.view === "chat" ? " on" : "") + '" data-act="view" data-v="chat">' + I.chat + "<span>Chat</span></button>" +
-      '<button class="tab' + (ui.view === "call" ? " on" : "") + '" data-act="view" data-v="call">' + I.users + "<span>Call" + (n ? " (" + n + ")" : "") + "</span></button>";
-    if (l === "m" && settings.mainPanel === "Call") h = h.replace(/(<button class="tab[^"]*" data-act="view" data-v="chat">[\s\S]*?<\/button>)(<button class="tab[^"]*" data-act="view" data-v="call">[\s\S]*?<\/button>)/, "$2$1");
-    if (t._h !== h) { t.innerHTML = h; t._h = h; }
+    var chatTab = '<button class="tab' + (ui.view === "chat" ? " on" : "") + '" data-act="view" data-v="chat">' + I.chat + "<span>Chat</span>" + (S && S.unread ? '<span class="badge">' + S.unread + "</span>" : "") + "</button>";
+    var callTab = '<button class="tab' + (ui.view === "call" ? " on" : "") + '" data-act="view" data-v="call">' + I.users + "<span>Call" + (n ? " (" + n + ")" : "") + "</span></button>";
+    var h = '<button class="tab' + (ui.view === "side" ? " on" : "") + '" data-act="view" data-v="side">' + I.list + "<span>Kanäle</span></button>" +
+      (settings.mainPanel === "Call" ? callTab + chatTab : chatTab + callTab);
+    setHtml(t, h);
   }
 
   // ------------------------------------------------------------------ Popover
@@ -415,8 +463,7 @@
     closePop();
     var shade = document.createElement("div"); shade.id = "popShade"; shade.addEventListener("click", closePop); document.body.appendChild(shade);
     var p = $("pop"); p.innerHTML = html; p.hidden = false;
-    var r = anchor.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
-    var pw = p.offsetWidth, ph = p.offsetHeight;
+    var r = anchor.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight, pw = p.offsetWidth, ph = p.offsetHeight;
     var x = Math.min(Math.max(8, r.left + r.width / 2 - pw / 2), W - pw - 8);
     var y = r.bottom + 6; if (y + ph > H - 8) y = Math.max(8, r.top - ph - 6);
     p.style.left = x + "px"; p.style.top = y + "px";
@@ -451,11 +498,11 @@
 
   // ------------------------------------------------------------------ Einblendungen
   function toast(n) {
-    var box = $("toasts");
-    var el = document.createElement("button");
+    var box = $("toasts"), el = document.createElement("button");
     el.className = "toast";
     if (n.error) el.style.borderLeftColor = "var(--red)";
-    el.innerHTML = (n.icon ? av(n.icon) : "") + '<span class="tb"><span class="tt">' + esc(n.title) + '</span><span class="tx">' + esc(n.body) + "</span></span>";
+    var body = settings.streamerMode && !n.error ? "Neue Nachricht" : n.body;
+    el.innerHTML = (n.icon ? av(n.icon) : "") + '<span class="tb"><span class="tt">' + esc(n.title) + '</span><span class="tx">' + esc(body) + "</span></span>";
     el.addEventListener("click", function () { if (n.channelId) openChat(n.channelId); el.remove(); });
     box.appendChild(el);
     while (box.children.length > 3) box.removeChild(box.firstChild);
@@ -468,8 +515,8 @@
     saveUi();
     if (layout() !== "l") setView("chat");
     renderChat(); renderSide();
+    if (id === MENTIONS && S && S.unread) act({ do: "notesRead" });
   }
-
   function findMember(id) { return S && S.call ? S.call.members.filter(function (m) { return m.id === id; })[0] : null; }
 
   document.addEventListener("click", function (e) {
@@ -479,11 +526,10 @@
     switch (a) {
       case "guild":
         ui.guild = id; expanded = null; saveUi();
-        renderRail(); renderSide();
-        if (id !== "home") pollGuild();
-        if (id === "home" && S && S.unread) act({ do: "notesRead" });
-        if (layout() === "s") setView("side");
+        renderServers(); renderSide();
+        if (layout() === "s") setView("side"); else pollGuild();
         break;
+      case "cat": ui.closed[id] = !ui.closed[id]; if (!ui.closed[id]) delete ui.closed[id]; saveUi(); renderSide(); break;
       case "chat": case "note": openChat(id); break;
       case "voice": expanded = expanded === id ? null : id; renderSide(); break;
       case "join":
@@ -491,19 +537,43 @@
         act({ do: "join", id: id }).then(function () { busy.join = false; expanded = null; renderSide(); if (layout() !== "l") setView("call"); });
         break;
       case "leave": act({ do: "leave" }); expanded = null; break;
-      case "mute": act({ do: "mute" }); break;
       case "deaf": act({ do: "deaf" }); break;
       case "open": act({ do: "open", id: id }); break;
-      case "fav":
-        act({ do: "fav", id: id, name: el.getAttribute("data-name"), guildId: el.getAttribute("data-guild"), type: +(el.getAttribute("data-type") || 0) });
-        break;
+      case "fav": act({ do: "fav", id: id, name: el.getAttribute("data-name"), guildId: el.getAttribute("data-guild"), type: +(el.getAttribute("data-type") || 0) }); break;
       case "notesClear": act({ do: "notesClear" }); break;
       case "member": { var m = findMember(id); if (m) memberPop(el, m); break; }
       case "self": selfPop(el); break;
       case "view": setView(el.getAttribute("data-v")); break;
       case "spoiler": el.classList.toggle("show"); break;
+      case "reveal": revealed[id] = true; el.classList.remove("hidden"); el.removeAttribute("data-act"); break;
     }
   });
+
+  // Mikro: Tippen = stumm an/aus, Halten (wenn stumm) = sprechen solange gedrückt. Auflegen: gedrückt halten.
+  var press = null;
+  document.addEventListener("pointerdown", function (e) {
+    var el = e.target.closest("[data-ptt],[data-hold]"); if (!el || el.disabled) return;
+    e.preventDefault();
+    press = { el: el, ptt: false, done: false };
+    if (el.hasAttribute("data-hold")) {
+      el.classList.add("holding");
+      press.timer = setTimeout(function () { press.done = true; el.classList.remove("holding"); act({ do: "leave" }); }, 600);
+    } else {
+      press.timer = setTimeout(function () {
+        if (S && S.voice.mute) { press.ptt = true; el.classList.add("ptt"); act({ do: "mute" }); }
+      }, 350);
+    }
+  });
+  function endPress() {
+    if (!press) return;
+    var p = press; press = null;
+    clearTimeout(p.timer);
+    p.el.classList.remove("holding", "ptt");
+    if (p.el.hasAttribute("data-hold")) { if (!p.done) toast({ title: "Auflegen", body: "Zum Auflegen kurz gedrückt halten.", error: true }); return; }
+    act({ do: "mute" });   // kurzer Tipp: umschalten · nach Halten: wieder stumm
+  }
+  document.addEventListener("pointerup", endPress);
+  document.addEventListener("pointercancel", function () { if (press) { clearTimeout(press.timer); press.el.classList.remove("holding"); if (press.ptt) act({ do: "mute" }); press = null; } });
 
   window.addEventListener("resize", function () { applyLayout(); renderTabs(); });
 
@@ -514,16 +584,21 @@
     return settings[name];
   }
   function bool(v) { return v === true || v === "true" || v === 1 || v === "1"; }
+  function rgba(hex, a) { var m = /^#?([0-9a-f]{6})$/i.exec(hex || ""); if (!m) return "rgba(35,165,90," + a + ")"; var n = parseInt(m[1], 16); return "rgba(" + (n >> 16) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")"; }
   var started = false;
   function applySettings(payload) {
     settings.layoutMode = String(readSetting("layoutMode", payload) || "Automatisch");
     settings.mainPanel = String(readSetting("mainPanel", payload) || "Chat");
     settings.showToasts = bool(readSetting("showToasts", payload));
+    settings.streamerMode = bool(readSetting("streamerMode", payload));
     settings.accentColor = String(readSetting("accentColor", payload) || "#5865f2");
-    var op = Number(readSetting("bgOpacity", payload)); settings.bgOpacity = isNaN(op) ? 92 : op;
+    settings.ringColor = String(readSetting("ringColor", payload) || "#23a55a");
+    var op = Number(readSetting("bgOpacity", payload)); settings.bgOpacity = isNaN(op) ? 94 : op;
     settings.uiScale = Number(readSetting("uiScale", payload)) || 100;
     var r = document.documentElement.style;
     r.setProperty("--accent", settings.accentColor);
+    r.setProperty("--ring", settings.ringColor);
+    r.setProperty("--ring-glow", rgba(settings.ringColor, 0.45));
     r.setProperty("--bg-alpha", (settings.bgOpacity / 100).toFixed(2));
     r.fontSize = (16 * settings.uiScale / 100).toFixed(2) + "px";
     renderAll();
@@ -535,52 +610,66 @@
   // ------------------------------------------------------------------ Vorschau ohne Discord (?demo)
   var Demo = (function () {
     var cdn = "https://cdn.discordapp.com/embed/avatars/";
-    var people = [["1", "Laurent", 0], ["2", "Joscha", 1], ["3", "Nancy", 2], ["4", "Maté", 3], ["5", "Tim", 4], ["6", "Kira", 5], ["7", "Bard-Bot", 1]];
-    function P(i, extra) { var p = people[i]; var o = { id: p[0], name: p[1], avatar: cdn + p[2] + ".png", mute: false, deaf: false, selfMute: false, selfDeaf: false, stream: false, video: false, bot: i === 6 }; for (var k in extra) o[k] = extra[k]; return o; }
+    var people = [["1", "Splitterniko | Nik", 0, "#c9a227"], ["2", "DEADWULFF / Tim", 1, "#e8d9a8"], ["3", "DerAlexum/Alex", 2, "#79c0ff"], ["4", "NexInfinite", 3, "#b48ef7"], ["5", "Tim", 4, ""], ["6", "Not5oLethal", 5, "#7fd1b9"], ["7", "Crazylvanow | Ivan", 1, ""], ["8", "Knecht", 2, ""]];
+    function P(i, extra) { var p = people[i]; var o = { id: p[0], name: p[1], avatar: cdn + p[2] + ".png", mute: false, deaf: false, selfMute: false, selfDeaf: false, stream: false, video: false, bot: false }; for (var k in extra) o[k] = extra[k]; return o; }
     var st = {
       v: 1, status: { code: "Online", text: "Verbunden als Tim" }, me: { id: "5", name: "Tim", avatar: cdn + "4.png" },
       voice: { mute: false, deaf: false, input: 100, output: 100 },
-      call: { id: "v1", name: "Taverne", guildId: "g1", guildName: "Ascandir D&D", members: [] },
-      guilds: [{ id: "g1", name: "Ascandir D&D", icon: "" }, { id: "g2", name: "Star Citizen Org", icon: "" }, { id: "g3", name: "WoW Forever", icon: "" }],
-      notes: [], unread: 0, favorites: [{ id: "t1", name: "allgemein", guildId: "g1", guildName: "Ascandir D&D", icon: "", type: 0 }, { id: "v1", name: "Taverne", guildId: "g1", guildName: "Ascandir D&D", icon: "", type: 2 }],
+      call: { id: "v4", name: "Open Comlink #004", guildId: "g2", guildName: "Kerberos", members: [] },
+      guilds: [{ id: "g1", name: "Ascandir D&D", icon: "" }, { id: "g2", name: "Kerberos", icon: "" }, { id: "g3", name: "WoW Forever", icon: "" }, { id: "g4", name: "Delta", icon: "" }, { id: "g5", name: "ISFA", icon: "" }],
+      notes: [], unread: 0,
+      favorites: [{ id: "t1", name: "🔎 | spieler-suche", guildId: "g2", guildName: "Kerberos", icon: "", type: 0 }, { id: "v1", name: "🍺 | Bar Citizen", guildId: "g2", guildName: "Kerberos", icon: "", type: 2 }],
       recent: [{ id: "dm1", name: "Joscha", icon: cdn + "1.png", type: 1 }]
     };
-    function members() { return [P(0, { speaking: true, volume: 100 }), P(1, { selfMute: true, volume: 130 }), P(2, { volume: 100 }), P(3, { stream: true, volume: 100 }), P(4, { me: true, volume: 100 }), P(6, { volume: 60, localMute: false })]; }
+    function members() { return [P(0, { volume: 100 }), P(1, { selfMute: true, volume: 130 }), P(2, { volume: 100 }), P(3, { stream: true, volume: 100 }), P(4, { me: true, volume: 100 }), P(5, { volume: 60 })]; }
     st.call.members = members();
     var t = 0;
     setInterval(function () {
       t++; st.call && st.call.members.forEach(function (m, i) { m.speaking = !m.me && ((t + i * 3) % 7 < 2); });
-      if (t === 6) { st.notes.unshift({ id: 1, time: Date.now(), title: "Joscha", body: "Bist du heute Abend dabei? Laurent will um 20 Uhr starten.", channelId: "dm1", icon: cdn + "1.png" }); st.unread++; }
+      if (t === 6) { st.notes.unshift({ id: 1, time: Date.now(), title: "NexInfinite (#spieler-suche)", body: "@Tim Jemand Zeit und Lust heute Abend eine Harthor-Höhle leer zu minen?", channelId: "t1", icon: cdn + "3.png" }); st.unread++; }
       st.v++;
     }, 900);
     var now = Date.now();
-    function msg(id, who, min, text, extra) { var p = people[who]; var m = { id: id, author: p[1], authorId: p[0], avatar: cdn + p[2] + ".png", color: ["#e67e22", "#3498db", "#e91e63", "#2ecc71", "", "#9b59b6", ""][who], time: new Date(now - min * 60000).toISOString(), content: text, attachments: [], embeds: 0, mentions: [{ id: "5", name: "Tim" }], bot: who === 6 }; for (var k in extra) m[k] = extra[k]; return m; }
+    function msg(id, who, min, text, extra) { var p = people[who]; var m = { id: id, author: p[1], authorId: p[0], avatar: cdn + p[2] + ".png", color: p[3], time: new Date(now - min * 60000).toISOString(), content: text, attachments: [], embeds: [], stickers: [], mentions: [{ id: "5", name: "Tim" }], bot: false }; for (var k in extra) m[k] = extra[k]; return m; }
     var msgs = [
-      msg("m1", 0, 300, "Moin zusammen! Nächste Session steht: **Freitag 20 Uhr**."),
-      msg("m2", 1, 290, "Bin dabei 🎲"),
-      msg("m3", 2, 288, "Ich auch, bringe Snacks mit (virtuell)"),
-      msg("m4", 0, 40, "<@5> hast du deinen Bogen für Magnus schon aktualisiert? Level 7 ist durch."),
-      msg("m5", 4, 38, "Jap, mache ich gleich im Character Editor"),
-      msg("m6", 3, 12, "Hat jemand die Karte von letzter Woche? ||Der Drache war im Keller||"),
-      msg("m7", 6, 11, "🎵 Spiele jetzt: Tavern Ambience (2:00:00)"),
-      msg("m8", 0, 2, "Okay, wir starten in 5 Minuten. Kommt in die `Taverne`!")
+      msg("1001", 0, 33000, "hat was mit zuverlässigkeit zu tun"),
+      msg("1002", 1, 32990, "Jo Chill 😅\nHab doch gesagt, dass ich erst ab 23 Uhr oder so kann.", { reply: { author: "Splitterniko | Nik", avatar: cdn + "0.png", content: "ja dann komm halt nicht. ich suche leute die helfen …" } }),
+      msg("1003", 0, 32985, "die anfrage steht seit nem monat. eine einfache frage ob wer mit mag. ist ja nun nichts dramatisches 😉"),
+      msg("1004", 2, 27000, "at jm einen großen frachter und lust mit mir Elespo von Chawla's Beach nach Ashland zu fliegen?"),
+      msg("1005", 0, 26998, "ich kann dir ne Ironclad ausparken und geben wenn du willst."),
+      msg("1006", 2, 26996, "gerne\ndas wäre echt nett"),
+      msg("1007", 2, 18000, "jm lust mit mir Elespo von Chawla's Beach nach Ashland zu fliegen? müsste 138 scu sicher transportieren"),
+      msg("1008", 3, 300, "Jemand Zeit und lust heute abend ab ca 18 uhr eine Harthor höhle leer zu minen?"),
+      msg("1009", 5, 180, "Ja", { reply: { author: "NexInfinite", avatar: cdn + "3.png", content: "Jemand Zeit und lust heute abend ab ca 18 uhr eine Harthor höhle leer zu minen?" } })
     ];
-    var guilds = {
-      g1: [{ id: "t1", name: "allgemein", kind: "text" }, { id: "t2", name: "ankündigungen", kind: "text" }, { id: "t3", name: "würfel-ergebnisse", kind: "text" }, { id: "t4", name: "lore-und-karten", kind: "text" },
-        { id: "v1", name: "Taverne", kind: "voice", members: [] }, { id: "v2", name: "Nebenraum", kind: "voice", members: [P(5, {})] }, { id: "v3", name: "AFK", kind: "voice", members: [] }],
-      g2: [{ id: "t5", name: "general", kind: "text" }, { id: "t6", name: "ops-planung", kind: "text" }, { id: "v4", name: "Bridge", kind: "voice", limit: 8, members: [P(1, { selfDeaf: true }), P(5, {})] }],
-      g3: [{ id: "t7", name: "raid", kind: "text" }, { id: "v5", name: "Raid 1", kind: "voice", members: [] }]
-    };
+    var g2 = [
+      { id: "v1", name: "🍺 | Bar Citizen", kind: "voice", members: [] },
+      { id: "c1", name: "—— | Stream | ——", kind: "cat" },
+      { id: "v2", name: "⏳ | Wartebereich", kind: "voice", members: [] },
+      { id: "c2", name: "—— | Events | ——", kind: "cat" },
+      { id: "v3", name: "🚀 | Comlink Event", kind: "voice", members: [] },
+      { id: "c3", name: "—— | Open Voice | ——", kind: "cat" },
+      { id: "v5", name: "🍻 | Open4All Bar", kind: "voice", members: [] },
+      { id: "v6", name: "➕ | Create Open Voice", kind: "voice", members: [] },
+      { id: "v4", name: "Open Comlink #004", kind: "voice", members: [] },
+      { id: "v7", name: "Open Comlink #003", kind: "voice", limit: 10, members: [P(6, {}), P(7, { selfDeaf: true }), P(3, { stream: true })] },
+      { id: "c4", name: "—— | Text | ——", kind: "cat" },
+      { id: "t1", name: "🔎 | spieler-suche", kind: "text" },
+      { id: "t2", name: "📢 | ankündigungen", kind: "text" },
+      { id: "c5", name: "—— | Intern Voice | ——", kind: "cat" },
+      { id: "v8", name: "🔒 | Besprechung", kind: "voice", members: [] }
+    ];
+    var guilds = { g1: [{ id: "c9", name: "TEXTKANÄLE", kind: "cat" }, { id: "t9", name: "allgemein", kind: "text" }, { id: "c8", name: "SPRACHKANÄLE", kind: "cat" }, { id: "v9", name: "Taverne", kind: "voice", members: [] }], g2: g2 };
     function ok(x) { return new Promise(function (r) { setTimeout(function () { r(x); }, 30); }); }
     return {
       get: function (path) {
         var q = function (k) { var m = path.match(new RegExp("[?&]" + k + "=([^&]*)")); return m ? decodeURIComponent(m[1]) : null; };
         if (path.indexOf("/state") === 0) return ok(q("v") == st.v ? { same: true } : JSON.parse(JSON.stringify(st)));
-        if (path.indexOf("/guild") === 0) return ok({ id: q("id"), v: st.v, channels: guilds[q("id")] || [], loading: false });
+        if (path.indexOf("/guild") === 0) return ok({ id: q("id"), v: 1, channels: guilds[q("id")] || [], loading: false });
         if (path.indexOf("/chat") === 0) {
           var id = q("id");
-          if (id === "dm1") return ok({ id: id, v: 1, name: "Joscha", type: 1, messages: [msg("d1", 1, 3, "Bist du heute Abend dabei? Laurent will um 20 Uhr starten.")] });
-          return ok({ id: id, v: 1, name: "allgemein", guildId: "g1", type: 0, messages: msgs });
+          if (id === "dm1") return ok({ id: id, v: 1, name: "Joscha", type: 1, messages: [msg("2001", 1, 3, "Bist du heute Abend dabei?")] });
+          return ok({ id: id, v: 1, name: "🔎 | spieler-suche", guildId: "g2", type: 0, messages: msgs });
         }
       },
       act: function (a) {
@@ -589,7 +678,7 @@
         if (a.do === "leave") st.call = null;
         if (a.do === "notesRead") st.unread = 0;
         if (a.do === "notesClear") st.notes = [];
-        if (a.do === "join") { st.call = { id: a.id, name: "Taverne", guildId: "g1", guildName: "Ascandir D&D", members: members() }; }
+        if (a.do === "join") st.call = { id: a.id, name: "Open Comlink #004", guildId: "g2", guildName: "Kerberos", members: members() };
         if (a.do === "fav") { var i = st.favorites.findIndex(function (f) { return f.id === a.id; }); if (i >= 0) st.favorites.splice(i, 1); else st.favorites.push({ id: a.id, name: a.name, guildId: a.guildId, type: a.type }); }
         if (a.do === "userVolume" && st.call) st.call.members.forEach(function (m) { if (m.id === a.id) m.volume = a.value; });
         st.v++;

@@ -4,13 +4,15 @@ Discord auf der **Corsair Xeneon Edge**, als Modul der Ascandir Xeneon Toolsuite
 
 ## Was es kann
 
-- **Server und Kanäle** durchblättern, links die Serverleiste wie in Discord
+- **Aufbau wie dein Discord-Client**: Serverleiste oben, darunter die Kanalliste genau wie im Server – Kategorien, Spacer-Namen („—— | Stream | ——“), Emojis und Reihenfolge 1:1, Kategorien auf-/zuklappbar
+- Unten links wie im Client: „Sprachverbindung hergestellt“ und deine Leiste mit Mikro, Ton und Lautstärke
 - **Sehen, wer in welchem Sprachkanal ist**, auch auf anderen Servern, mit Stumm/Taub/LIVE-Anzeige
 - **Calls beitreten, wechseln und verlassen**: Sprachkanal antippen → „Beitreten“
-- **Teilnehmer im Call** als Karten, grüner Rahmen zeigt, wer gerade spricht
+- **Call im Stil von „Flow“**: große Avatare, ein Ring (Farbe einstellbar) zeigt, wer spricht; Auflegen per kurzem Gedrückthalten; Mikro gedrückt halten = kurz sprechen, solange du stumm bist
 - **Lautstärke pro Person** (0–200 %) und „Für mich stumm“: Karte antippen
 - **Mikrofon stumm, Ton aus (taub), Eingangs- und Ausgabelautstärke**
-- **Chats mitlesen**, live, mit Bildern, Erwähnungen, Emojis und Spoilern
+- **Chats mitlesen** wie im Client: Nachrichten-Karten, Datums-Trenner, „Neu“-Linie, Antworten, Bilder, Link-Vorschauen, Sticker, Emojis, Spoiler; oben Reiter für Favoriten, Direktnachrichten und „Erwähnungen“
+- **Streamer-Modus**: Nachrichtentext erst nach Antippen sichtbar
 - **„In Discord öffnen“** springt in der Discord-App direkt in den Kanal (zum Schreiben)
 - **Benachrichtigungen**: Einblendung im Widget, Liste unter „Start“, auf Wunsch auch als Sprechblase am Tray-Symbol
 - **Favoriten** (★) für Text- und Sprachkanäle, Unterhaltungen von Leuten, die dir schreiben, landen unter „Zuletzt“
