@@ -1,8 +1,8 @@
 {
   "suite": {
-    "version": "1.0.0",
-    "url": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/releases/download/toolsuite-v1.0.0/AscandirXeneonToolsuite-Setup.exe",
-    "sha256": "54ce67f344f6c27fed24e713bf35f5309797b70def699d163957e66d5c0a591e",
+    "version": "1.1.0",
+    "url": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/releases/download/toolsuite-v1.1.0/AscandirXeneonToolsuite-Setup.exe",
+    "sha256": "0c8e1b677965a6749d6fe2f6e973a3a642e674eac8c9c758c14ff5093a9e1009",
     "notes": ""
   },
   "modules": [
@@ -33,14 +33,14 @@
     {
       "id": "wow-forever",
       "name": "WoW Forever",
-      "version": "3.7.1",
+      "version": "3.7.2",
       "type": "module",
       "description": "Widget „WoW Forever“ (Charakter, Taschen, Karte, Damage-Meter, Quests) samt Begleit-App und Ingame-Addon. Die Begleit-App läuft jetzt in der Toolsuite.",
       "notes": "Begleit-App jetzt in der Toolsuite (kein eigenes Tray-Symbol mehr). Addon wird automatisch aktuell gehalten.",
       "repo": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/tree/main/modules/wow-forever",
-      "url": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/releases/download/wow-forever-v3.7.1/wow-forever-3.7.1.zip",
-      "sha256": "03467b87a7120e41b5c08117e30bfc08f39c614fa19e76a0df692df7057d1fc6",
-      "size": 127086
+      "url": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/releases/download/wow-forever-v3.7.2/wow-forever-3.7.2.zip",
+      "sha256": "c5099eefeb98388c06d84508829bf897617f6eb6512dc0e99b04998b9123f9b3",
+      "size": 127503
     }
   ]
 }
