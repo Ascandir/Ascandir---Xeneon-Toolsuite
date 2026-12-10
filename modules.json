@@ -9,15 +9,15 @@
     {
       "id": "discord",
       "name": "Discord Sidekick",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "type": "module",
       "description": "Discord auf der Xeneon Edge: Server und Kanäle durchblättern, sehen wer in welchem Sprachkanal ist, Calls beitreten und verlassen, Chats mitlesen, Benachrichtigungen, Teilnehmer im Call mit Lautstärke pro Person, Stumm/Taub. Braucht die Discord-Desktop-App und eine eigene (kostenlose) Discord-App – die Einrichtung führt dich Schritt für Schritt.",
-      "notes": "Neu: Discord Sidekick als Widget für die Xeneon Edge.",
+      "notes": "Neues Design wie der Discord-Client: Serverleiste oben, Kanalliste mit Kategorien und Spacern genau wie im Server (aufklappbar), Chat mit Datums-Trennern, „Neu“-Linie, Antworten, Link-Vorschauen und Stickern. Call im Flow-Stil: große Avatare mit Sprech-Ring, Auflegen per Gedrückthalten, Mikro halten = kurz sprechen. Neu: Streamer-Modus und Farbe des Sprech-Rings.",
       "repo": "",
       "requires": "1.3.0",
-      "url": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/releases/download/discord-v1.0.0/discord-1.0.0.zip",
-      "sha256": "082c69701b312b5447837d054c2a9bea06df10c68565c19a76b4954719c6ce84",
-      "size": 51515
+      "url": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/releases/download/discord-v1.1.0/discord-1.1.0.zip",
+      "sha256": "f7b46cf4638654bea2562f94a2b80a2627fc80a499de6287820fe35e57ebff64",
+      "size": 57279
     },
     {
       "id": "edge-switcher",
