@@ -21,15 +21,15 @@ Der Browser mit Foundry muss offen bleiben, darf aber im Hintergrund oder auf ei
 
 ## Widget
 
-- **Oben** Porträt, Name (antippen = Charakter wechseln, wenn dir mehrere gehören), Trefferpunkte mit temporären TP, RK, Initiative, Bewegung, Übungsbonus, passive Wahrnehmung, Zauber-SG, Inspiration, Erschöpfung, Zustände. Bei 0 TP die Todesrettungswürfe (antippen würfelt).
+- **Oben** kleines Porträt, Name (antippen = Charakter wechseln, wenn dir mehrere gehören), Trefferpunkte mit temporären TP, RK, Initiative, Bewegung, Übungsbonus, passive Wahrnehmung, Zauber-SG, Inspiration, Erschöpfung, Zustände. Bei 0 TP die Todesrettungswürfe (antippen würfelt).
 - **Übersicht**: Attribute, Rettungswürfe, Fertigkeiten. Antippen würfelt in Foundry. Mit *Vorteil*/*Nachteil* oben gilt der nächste Wurf entsprechend.
 - **Zauber**: Liste auf Pergament nach Grad, mit Zauberplätzen als Edelsteinen (Paktmagie violett), Komponenten, Zeitaufwand, Reichweite, Konzentration (K) und Ritual (R). Buch-Symbol = vorbereiten, *Nur vorbereitete* filtert.
 - **Merkmale**: Herkunft & Klassen, Klassen-, Volks- und Hintergrundmerkmale, Talente, mit Nutzungen.
-- **Inventar**: Geld, Traglast, Gegenstände als Kacheln, Behälter-Inhalt als eigene Gruppe, Schild-Symbol = ausrüsten.
-- **Gruppe**: alle Mitglieder mit Porträt, RK, TP, Zuständen und Zauberplätzen. Gruppe und SL-Vorgaben (TP genau / Balken / Verletzungsgrad, Zauberplätze, Todesrettungswürfe) kommen aus **Ascandir - Groupoverview**. Eigenen Charakter antippen = zu ihm wechseln.
+- **Inventar**: Geld, Traglast, Gegenstände als Liste, Behälter-Inhalt eingerückt, Schild-Symbol = ausrüsten.
+- **Gruppe**: alle Mitglieder untereinander mit Porträt, RK, TP, Zuständen und Zauberplätzen. Gruppe und SL-Vorgaben (TP genau / Balken / Verletzungsgrad, Zauberplätze, Todesrettungswürfe) kommen aus **Ascandir - Groupoverview**. Eigenen Charakter antippen = zu ihm wechseln.
 - **Optik** wie das Ascandir Combat HUD; Farben, Texturen und Schrift (Modesto Condensed) übernimmt das Widget live aus deinem Foundry und dem dort gewählten HUD-Design.
 - **Antippen** eines Eintrags öffnet die Beschreibung auf Pergament, mit *Wirken*/*Benutzen*. Verweise im Text öffnen den verlinkten Eintrag, Würfelformeln würfeln.
-- Größen: **S** kompakt, **M** Liste mit aufklappender Beschreibung, **L/XL** Liste und Beschreibung nebeneinander.
+- Größen: **S** kompakt (Kopf und Werte in einer Zeile), **M** Liste mit aufklappender Beschreibung, **L/XL** Liste und Beschreibung nebeneinander.
 - Einstellungen in iCUE: Hintergrund-Deckkraft, Textgröße.
 
 ## Daten

@@ -24,19 +24,17 @@ svg { width: 1em; height: 1em; flex: 0 0 auto; display: inline-block; vertical-a
 .pic::before {
   content: attr(data-letter);
   position: absolute; inset: 0; display: grid; place-items: center;
-  font-family: var(--ach-font-head); font-size: 2.2em; color: var(--ach-text-dim);
+  font-family: var(--ach-font-head); font-size: 1.2em; color: var(--ach-text-dim);
 }
-.pic img { position: relative; width: 100%; height: 100%; object-fit: cover; display: block; }
+.pic img { position: relative; width: 100%; height: 100%; object-fit: cover; display: block; border: none; }
 .pic img.broken { visibility: hidden; }
-.pic.fill { position: absolute; inset: 0; }
-.acomp-portrait-img .pic img { object-position: center 20%; }
-.acomp-portrait-img .pic::before { font-size: 6em; opacity: 0.4; }
-.acomp-member-img { position: relative; overflow: hidden; }
-.acomp-tile .pic.fill { z-index: 0; }
-.acomp-tile > :not(.pic) { z-index: 1; }
-.acomp-tile .pic::before { font-size: 2em; }
-.tip-img { flex: 0 0 3.2em; width: 3.2em; height: 3.2em; border: 1px solid var(--ach-frame-dark); border-radius: 2px; }
+.acomp-portrait.pic::before { font-size: 1.6em; }
+.acomp-portrait img { object-position: top center; }
+.acomp-member-img img { object-position: top center; }
 .acomp-tip-head > div { min-width: 0; }
+.tip-img { flex: 0 0 3.2em; width: 3.2em; height: 3.2em; border: 1px solid var(--ach-frame-dark); border-radius: 2px; }
+.acomp-ident[data-act] { cursor: pointer; }
+.fc-swap { font-size: 0.6em; color: var(--ach-frame); }
 
 /* Scrollbereiche: per Wischen, ohne Balken */
 .scroll-y { overflow-y: auto; overflow-x: hidden; scrollbar-width: none; overscroll-behavior: contain; }
@@ -44,25 +42,15 @@ svg { width: 1em; height: 1em; flex: 0 0 auto; display: inline-block; vertical-a
 
 /* Symbole statt Font Awesome */
 .acomp-tab svg { font-size: 0.85em; }
-.acomp-chip svg { color: var(--ach-text-dim); font-size: 0.85em; position: relative; align-self: center; }
-.acomp-panel-label svg { font-size: 0.8em; }
-.acomp-roll svg { font-size: 0.75em; opacity: 0.7; }
-.acomp-roll.prof svg { color: var(--ach-banner); opacity: 1; }
-.acomp-row-btn > i { display: grid; place-items: center; }
-.acomp-row-btn > i svg { font-size: 1em; }
-.acomp-mini svg { font-size: 0.95em; }
-.acomp-badge svg { font-size: 0.9em; }
-.acomp-effect-icon svg { font-size: 0.9em; }
-.acomp-corner { top: 7px; left: 7px; z-index: 2; }
-.acomp-corner svg { font-size: 1.1em; }
-.acomp-name[data-act] { cursor: pointer; }
-.acomp-death-row .dot svg { font-size: 0.8em; }
-.acomp-death-row .ok .dot { color: rgba(127, 200, 90, 0.25); }
-.acomp-death-row .ok .dot.on { color: var(--ach-hp); }
-.acomp-death-row .bad .dot { color: rgba(217, 83, 63, 0.25); }
-.acomp-death-row .bad .dot.on { color: #d9533f; }
-.acomp-death-row > svg { color: var(--ach-text-dim); }
-.acomp-death-btn svg { font-size: 1.2em; }
+.acomp-chip svg { color: var(--ach-frame); font-size: 0.75em; }
+.acomp-flag svg { font-size: 0.95em; }
+.acomp-death svg, .acomp-member-death svg { font-size: 1em; }
+.acomp-skill > i { display: grid; place-items: center; width: 1em; }
+.acomp-skill > i svg { font-size: 0.95em; }
+.acomp-prep svg, .acomp-equip svg { font-size: 1.05em; }
+.acomp-attuned svg { font-size: 1em; }
+.acomp-member-ac svg { font-size: 0.85em; opacity: 0.7; }
+.acomp-enc svg { font-size: 1em; }
 .acomp-back svg { font-size: 0.9em; }
 .acomp-banner-btn svg { font-size: 0.85em; }
 .acomp-seal::after { content: none; }
@@ -74,10 +62,12 @@ svg { width: 1em; height: 1em; flex: 0 0 auto; display: inline-block; vertical-a
 
 /* Größere Ziele für den Touchscreen */
 .acomp-tab { padding: 0.55em 0.3em 0.5em; }
-.acomp-roll { height: 2em; min-width: 3.2em; }
-.acomp-row-btn { min-height: 2.15em; }
-.acomp-mini { width: 1.9em; height: 1.9em; }
-.acomp-tile:active, .acomp-roll:active, .acomp-row-btn:active { filter: brightness(1.25); }
+.acomp-skill { min-height: 2.2em; }
+.acomp-row { min-height: 3em; }
+.acomp-row-img { flex: 0 0 2.5em; width: 2.5em; height: 2.5em; }
+.acomp-prep, .acomp-equip { flex-basis: 2.2em; width: 2.2em; height: 2.2em; }
+.acomp-prep-sp { flex-basis: 2.2em; }
+.acomp-row:active, .acomp-skill:active, .acomp-ab-main:active, .acomp-ab-save:active { background: rgba(124, 29, 22, 0.2); }
 .pulse { animation: fcPulse 0.45s ease-out; }
 @keyframes fcPulse { 0% { box-shadow: 0 0 0 0 rgba(240, 201, 131, 0.6); } 100% { box-shadow: 0 0 0 0.7rem transparent; } }
 
@@ -95,9 +85,9 @@ svg { width: 1em; height: 1em; flex: 0 0 auto; display: inline-block; vertical-a
 .seg button.on.dis { background: linear-gradient(180deg, #a3231a, #6a120c 55%, #3a0a06); }
 .fc-toggle {
   padding: 0.4em 0.9em; font-family: var(--ach-font-head); font-size: 1.05em; letter-spacing: 0.5px; text-transform: uppercase;
-  color: var(--ach-ink); background: var(--ach-bg-paper); border: 1px solid var(--ach-frame); border-radius: 2px; opacity: 0.9;
+  color: var(--ach-text); background: var(--ach-bg-panel); border: 1px solid var(--ach-frame); border-radius: 2px; opacity: 0.75;
 }
-.fc-toggle.on { opacity: 1; box-shadow: inset 0 0 0 1px var(--ach-banner); }
+.fc-toggle.on { opacity: 1; box-shadow: inset 0 0 0 1px var(--ach-frame-hi), 0 0 8px rgba(240, 201, 131, 0.3); }
 
 /* Hinweise / Charakterwahl im Pergament-Stil */
 .overlay { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; padding: 1rem; background: rgba(12, 6, 3, 0.85); }
@@ -126,23 +116,26 @@ svg { width: 1em; height: 1em; flex: 0 0 auto; display: inline-block; vertical-a
 .spinner { display: block; margin: 1.5em auto; width: 1.8rem; height: 1.8rem; border-radius: 50%; border: 3px solid rgba(53, 32, 15, 0.2); border-top-color: var(--ach-banner); animation: fcSpin 0.8s linear infinite; }
 @keyframes fcSpin { to { transform: rotate(360deg); } }
 
-/* ---------- Größe S (niedrig): Portrait links, schmal ---------- */
-body[data-size="s"] .acomp-shell { gap: 4px; padding: 4px; }
-body[data-size="s"] #app.acomp-split .acomp-shell { grid-template-columns: 14em minmax(0, 1fr); }
-body[data-size="s"] .acomp-portrait-info { padding: 1.4em 0.45em 0.4em; gap: 0.2em; }
-body[data-size="s"] .acomp-name { font-size: 1.45em; }
-body[data-size="s"] .acomp-desc:last-child { display: none; }
-body[data-size="s"] .acomp-stats + .acomp-stats { display: none; }
+/* ---------- Größe S (niedrig): Kopf und Werte in einer Zeile ---------- */
+body[data-size="s"] .acomp-shell {
+  grid-template-columns: minmax(12em, 0.8fr) minmax(0, 2fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-areas: "head vitals" "tabs tabs" "main main";
+}
+body[data-size="s"] .acomp-head { padding: 0.3em 0.5em; border-bottom: 2px solid var(--ach-frame); }
+body[data-size="s"] .acomp-portrait { flex-basis: 2.5em; width: 2.5em; height: 2.5em; }
+body[data-size="s"] .acomp-name { font-size: 1.35em; }
+body[data-size="s"] .acomp-level { display: none; }
+body[data-size="s"] .acomp-vitals { flex-direction: row; align-items: center; gap: 0.5em; padding: 0.3em 0.5em; background: var(--ach-bg-panel); border-bottom: 2px solid var(--ach-frame); }
+body[data-size="s"] .acomp-hp { flex: 1 1 8em; }
+body[data-size="s"] .acomp-hp-txt b { font-size: 1.25em; }
+body[data-size="s"] .acomp-chips { flex: 0 1 auto; flex-wrap: nowrap; }
+body[data-size="s"] .acomp-chip { min-width: 2.9em; }
+body[data-size="s"] .acomp-chip:nth-child(n+4) { display: none; }
+body[data-size="s"] .acomp-flags { display: none; }
+body[data-size="s"] .acomp-tabs { padding: 4px 4px 0; }
+body[data-size="s"] .acomp-tab { padding: 0.35em 0.2em; }
 body[data-size="s"] .acomp-tab span { display: none; }
-body[data-size="s"] .acomp-tab { padding: 0.4em 0.2em; }
+body[data-size="s"] .acomp-main { padding: 4px; }
 body[data-size="s"] .fc-hint { display: none; }
-body[data-size="s"] { --acomp-tile: 5.2em; }
-body[data-size="s"] .acomp-tile { width: 5.2em; height: 5.2em; }
-/* M: Portrait oben etwas flacher */
-body[data-size="m"] .acomp-portrait { height: 15em; }
-
-/* Zauberliste: Symbol mit Ersatzbuchstaben */
-.fc-spell-img { flex: 0 0 2.4em; width: 2.4em; height: 2.4em; border: 1px solid var(--ach-frame-dark); border-radius: 2px; }
-.fc-spell-img::before { font-size: 1.2em; }
-.acomp-spell-row { min-height: 3em; }
-.acomp-prep svg { font-size: 1.05em; }
+body[data-size="s"] .acomp-abilities { grid-template-columns: repeat(6, minmax(0, 1fr)); }

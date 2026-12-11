@@ -30,10 +30,11 @@ namespace Ascandir.FoundryCompanion
         long rev;
         DateTime lastFoundry = DateTime.MinValue, lastWidget = DateTime.MinValue, stateTime = DateTime.MinValue;
         readonly List<Cmd> queue = new List<Cmd>();
+        readonly Dictionary<string, Cmd> inflight = new Dictionary<string, Cmd>();
         readonly Dictionary<string, Pending> pending = new Dictionary<string, Pending>();
         public string World = "", User = "", Character = "";
 
-        class Cmd { public Dictionary<string, object> Data; public DateTime Time; }
+        class Cmd { public Dictionary<string, object> Data; public DateTime Time; public DateTime Sent; public string Id; }
         class Pending { public readonly ManualResetEventSlim Done = new ManualResetEventSlim(false); public string Result; }
 
         public Server(FcModule mod)
@@ -116,6 +117,32 @@ namespace Ascandir.FoundryCompanion
             finally { try { res.Close(); } catch { } }
         }
 
+        /// <summary>Wie Send, meldet aber, ob die Antwort wirklich rausging.</summary>
+        static bool TrySend(HttpListenerContext ctx, byte[] body)
+        {
+            var res = ctx.Response;
+            try
+            {
+                res.StatusCode = 200;
+                res.ContentType = "application/json; charset=utf-8";
+                res.Headers["Access-Control-Allow-Origin"] = "*";
+                res.Headers["Access-Control-Allow-Headers"] = "Content-Type";
+                res.Headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS";
+                res.Headers["Access-Control-Allow-Private-Network"] = "true";
+                res.Headers["Cache-Control"] = "no-store";
+                res.ContentLength64 = body.Length;
+                res.OutputStream.Write(body, 0, body.Length);
+                res.OutputStream.Flush();
+                res.Close();
+                return true;
+            }
+            catch
+            {
+                try { res.Abort(); } catch { }
+                return false;
+            }
+        }
+
         static void SendJson(HttpListenerContext ctx, object o, int status = 200)
         {
             Send(ctx, Encoding.UTF8.GetBytes(Json.Write(o)), "application/json; charset=utf-8", status);
@@ -154,8 +181,10 @@ namespace Ascandir.FoundryCompanion
                     return;
                 case "/foundry/poll":
                     {
-                        var cmds = WaitCommands(IntQ(q["wait"], 25, 30) * 1000);
-                        SendJson(ctx, new Dictionary<string, object> { { "ok", true }, { "commands", cmds } });
+                        var cmds = WaitCommands(IntQ(q["wait"], 15, 15) * 1000);
+                        // Ist die Verbindung inzwischen tot (Foundry neu geladen), Befehle nicht verlieren
+                        if (!TrySend(ctx, Encoding.UTF8.GetBytes(Json.Write(new Dictionary<string, object> { { "ok", true }, { "commands", cmds } }))) && cmds.Count > 0)
+                            Requeue(cmds);
                         return;
                     }
                 case "/foundry/result":
@@ -248,20 +277,43 @@ namespace Ascandir.FoundryCompanion
                 bool was = FoundryConnected;
                 lastFoundry = DateTime.UtcNow;
                 if (!was) { Monitor.PulseAll(lk); mod.Host.StatusChanged(); }
-                // Liegengebliebene Befehle (Foundry war weg) verwerfen
-                queue.RemoveAll(c => (DateTime.UtcNow - c.Time).TotalSeconds > 20);
                 var until = DateTime.UtcNow.AddMilliseconds(waitMs);
-                while (Running && queue.Count == 0)
+                while (Running)
                 {
+                    // Liegengebliebene Befehle (Foundry war weg) verwerfen
+                    queue.RemoveAll(c => (DateTime.UtcNow - c.Time).TotalSeconds > 20);
+                    // Unbeantwortete Befehle nach 3 s erneut schicken (z. B. an eine tote Verbindung gegangen)
+                    foreach (var c in inflight.Values.ToList())
+                    {
+                        if (!pending.ContainsKey(c.Id)) { inflight.Remove(c.Id); continue; }
+                        if ((DateTime.UtcNow - c.Sent).TotalSeconds > 3) { inflight.Remove(c.Id); queue.Add(c); }
+                    }
+                    if (queue.Count > 0) break;
                     int left = (int)(until - DateTime.UtcNow).TotalMilliseconds;
                     if (left <= 0) break;
-                    Monitor.Wait(lk, left);
+                    Monitor.Wait(lk, Math.Min(left, 1000));
                     lastFoundry = DateTime.UtcNow;
                 }
+                var now = DateTime.UtcNow;
+                foreach (var c in queue) { c.Sent = now; inflight[c.Id] = c; }
                 var list = queue.Select(c => c.Data).ToList();
                 queue.Clear();
                 lastFoundry = DateTime.UtcNow;
                 return list;
+            }
+        }
+
+        void Requeue(List<Dictionary<string, object>> cmds)
+        {
+            lock (lk)
+            {
+                for (int i = cmds.Count - 1; i >= 0; i--)
+                {
+                    string cid = Json.Str(cmds[i], "id");
+                    if (cid != null) inflight.Remove(cid);
+                    queue.Insert(0, new Cmd { Data = cmds[i], Time = DateTime.UtcNow, Id = cid });
+                }
+                Monitor.PulseAll(lk);
             }
         }
 
@@ -275,11 +327,11 @@ namespace Ascandir.FoundryCompanion
             lock (lk)
             {
                 pending[id] = p;
-                queue.Add(new Cmd { Data = cmd, Time = DateTime.UtcNow });
+                queue.Add(new Cmd { Data = cmd, Time = DateTime.UtcNow, Id = id });
                 Monitor.PulseAll(lk);
             }
             bool done = p.Done.Wait(timeoutMs);
-            lock (lk) pending.Remove(id);
+            lock (lk) { pending.Remove(id); inflight.Remove(id); }
             if (!done) throw new Exception(FoundryConnected ? "Foundry antwortet nicht" : "Foundry ist nicht verbunden");
             return p.Result;
         }
@@ -291,6 +343,7 @@ namespace Ascandir.FoundryCompanion
             {
                 lastFoundry = DateTime.UtcNow;
                 Pending p;
+                inflight.Remove(id);
                 if (pending.TryGetValue(id, out p)) { p.Result = json; p.Done.Set(); }
             }
         }

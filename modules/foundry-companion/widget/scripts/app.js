@@ -137,8 +137,8 @@
     var w = innerWidth, h = innerHeight;
     var size = h < 470 ? "s" : (w >= 1100 ? "l" : "m");
     var app = $("app");
-    app.classList.toggle("acomp-split", size === "l" || (size === "s" && w >= 700));
-    app.classList.toggle("acomp-wide", size === "l" && w >= 2000);
+    app.classList.toggle("acomp-split", size === "l");
+    app.classList.toggle("acomp-wide", size === "l");
     app.classList.toggle("acomp-short", size === "s");
     if (document.body.dataset.size !== size) {
       document.body.dataset.size = size;
@@ -256,7 +256,7 @@
     ov.classList.remove("hidden");
   }
 
-  // ------------------------------------------------------------ Darstellung (Bausteine wie im Combat HUD)
+  // ------------------------------------------------------------ Darstellung (Aufbau wie das Foundry-Fenster)
   function render() {
     renderStatus();
     var st = S.st;
@@ -280,55 +280,46 @@
     TABS.forEach(function (t) { app.classList.toggle("acomp-tab-" + t.id, t.id === S.tab); });
     app.classList.toggle("acomp-has-detail", !!S.sel && S.tab !== "party");
 
-    shell.innerHTML =
-      renderPortrait(st) +
+    shell.innerHTML = renderHeader(st) + renderVitals(st) +
       '<nav class="acomp-tabs">' + TABS.filter(function (t) { return t.id !== "spells" || hasSpells; }).map(function (t) {
         return '<button class="acomp-tab' + (t.id === S.tab ? " active" : "") + '" data-tab="' + t.id + '">' + t.icon + "<span>" + t.label + "</span></button>";
       }).join("") + "</nav>" +
       '<div class="acomp-main"><section class="acomp-body scroll-y">' + content + '</section><aside class="acomp-detail scroll-y" id="detail"></aside></div>';
-    var nb = shell.querySelector(".acomp-body");
-    nb.scrollTop = S.scroll[S.tab] || 0;
+    shell.querySelector(".acomp-body").scrollTop = S.scroll[S.tab] || 0;
     renderDetail();
     if (S.picker) renderPicker();
   }
 
-  function chip(icon, val, label, extra) {
-    return '<div class="acomp-chip ' + (extra || "") + '">' + icon + "<b>" + esc(val) + "</b>" + (label ? "<small>" + esc(label) + "</small>" : "") + "</div>";
-  }
-
-  function renderPortrait(st) {
-    var ov = st.overview, hp = ov.hp;
-    var pct = hp.max ? Math.max(0, Math.min(1, hp.value / hp.max)) : 0;
-    var cls = (ov.classes || []).map(function (c) { return esc(c.name) + " " + c.levels + (c.sub ? " (" + esc(c.sub) + ")" : ""); }).join(" / ");
-    var desc = [ov.level ? "Stufe " + ov.level : "", cls].filter(Boolean).join(" · ");
-    var desc2 = [ov.raceName, ov.bgName].filter(Boolean).map(esc).join(" · ");
-    var effects = "";
-    if (ov.inspiration) effects += '<span class="acomp-effect acomp-effect-icon insp">' + I.sun + "</span>";
-    if (ov.exhaustion) effects += '<span class="acomp-effect acomp-effect-icon exh">' + I.bed + "<b>" + ov.exhaustion + "</b></span>";
-    (ov.statuses || []).forEach(function (s) { if (s.img) effects += '<img class="acomp-effect" src="' + esc(img(s.img)) + '" alt="">'; });
-    var dying = hp.value <= 0 && hp.max > 0;
-    var death = "";
-    if (dying) {
-      var d = ov.death || {};
-      var mk = function (n) { var o = ""; for (var i = 0; i < 3; i++) o += '<i class="dot' + (i < n ? " on" : "") + '">' + I.dot + "</i>"; return o; };
-      death = '<div class="acomp-death-row"><span class="ok">' + mk(d.success || 0) + '</span><button class="acomp-death-btn" data-roll="death">' + I.skull + '</button><span class="bad">' + mk(d.failure || 0) + "</span></div>";
-    }
+  function renderHeader(st) {
+    var ov = st.overview;
+    var cls = (ov.classes || []).map(function (c) { return esc(c.name) + " " + c.levels + (c.sub ? ' <span class="acomp-dim">(' + esc(c.sub) + ")</span>" : ""); }).join(" / ");
+    var sub = [ov.raceName ? esc(ov.raceName) : "", cls, ov.bgName ? esc(ov.bgName) : ""].filter(Boolean).join(" · ");
     var many = (st.characters || []).length > 1;
-    return '<header class="acomp-portrait' + (dying ? " is-dying" : "") + '">' +
-      '<div class="acomp-portrait-img">' + pic(st.img, st.name, "fill") + "</div>" +
-      '<div class="acomp-effects">' + effects + "</div>" +
-      (many ? '<button class="acomp-corner" data-act="picker">' + I.swap + "</button>" : "") +
-      '<div class="acomp-portrait-info"><div class="acomp-who"><div class="acomp-desc">' + desc + '</div><div class="acomp-name"' + (many ? ' data-act="picker"' : "") + ">" + esc(st.name) + "</div>" +
-        (desc2 ? '<div class="acomp-desc">' + desc2 + "</div>" : "") + "</div>" + death +
-        '<div class="acomp-stats"><div class="acomp-chip acomp-chip-hp" style="--pct:' + pct + '"><span class="acomp-hp-bar"></span><small>TP</small><b>' + hp.value + '</b><span class="acomp-sep">/</span><b class="max">' + hp.max + "</b>" + (hp.temp ? '<b class="temp">+' + hp.temp + "</b>" : "") + "</div>" +
-          chip(I.shield, ov.ac, "RK") + (ov.spellDC ? chip(I.hat, ov.spellDC, "SG") : "") + "</div>" +
-        '<div class="acomp-stats">' + chip(I.bolt, signed(ov.init), "Init") + chip(I.run, ov.speed || "–", "Bew.") + chip(I.cap, signed(ov.prof), "ÜB") + chip(I.eye, ov.passive, "Pass.") + "</div>" +
-      "</div></header>";
+    return '<header class="acomp-head">' + pic(st.img, st.name, "acomp-portrait") +
+      '<div class="acomp-ident"' + (many ? ' data-act="picker"' : "") + '><div class="acomp-name">' + esc(st.name) + (many ? ' <span class="fc-swap">' + I.swap + "</span>" : "") + '</div><div class="acomp-sub">' + sub + "</div></div>" +
+      '<div class="acomp-head-btns">' + (ov.level ? '<span class="acomp-level">' + ov.level + "</span>" : "") + "</div></header>";
   }
 
-  function panel(tab, inner, extra) {
-    var t = TINT[tab];
-    return '<div class="acomp-panel tint-' + t.tint + '"><div class="acomp-panel-label">' + t.icon + "<span>" + t.label + "</span>" + (extra || "") + '</div><div class="acomp-panel-tiles">' + inner + "</div></div>";
+  function renderVitals(st) {
+    var ov = st.overview, hp = ov.hp;
+    var pct = hp.max ? Math.max(0, Math.min(100, hp.value / hp.max * 100)) : 0;
+    var tempPct = hp.max ? Math.min(100 - pct, hp.temp / hp.max * 100) : 0;
+    var state = pct <= 25 ? "crit" : pct <= 50 ? "hurt" : "";
+    var chip = function (icon, val, label) { return '<div class="acomp-chip">' + icon + "<b>" + esc(val) + "</b><small>" + esc(label) + "</small></div>"; };
+    var flags = "";
+    if (ov.inspiration) flags += '<span class="acomp-flag insp">' + I.sun + "</span>";
+    if (ov.exhaustion) flags += '<span class="acomp-flag exh">' + I.bed + ov.exhaustion + "</span>";
+    (ov.statuses || []).forEach(function (s) { if (s.img) flags += '<span class="acomp-flag"><img src="' + esc(img(s.img)) + '" alt=""></span>'; });
+    var death = "";
+    if (hp.value <= 0 && hp.max > 0) {
+      var d = ov.death || {};
+      var p = function (n) { var o = ""; for (var i = 0; i < 3; i++) o += '<span class="pip' + (i < n ? " on" : "") + '"></span>'; return o; };
+      death = '<button class="acomp-death" data-roll="death">' + I.skull + '<span class="ok">' + p(d.success || 0) + '</span><span class="bad">' + p(d.failure || 0) + "</span></button>";
+    }
+    return '<div class="acomp-vitals"><div class="acomp-hp ' + state + '"><div class="acomp-hp-txt"><small>TP</small><b>' + hp.value + "</b><span>/ " + hp.max + "</span>" + (hp.temp ? "<em>+" + hp.temp + "</em>" : "") + "</div>" +
+      '<div class="acomp-hp-bar"><span class="fill" style="width:' + pct + '%"></span><span class="temp" style="left:' + pct + "%;width:" + tempPct + '%"></span></div></div>' +
+      '<div class="acomp-chips">' + chip(I.shield, ov.ac, "RK") + chip(I.bolt, signed(ov.init), "Init") + chip(I.run, ov.speed || "–", "Bew.") + chip(I.cap, signed(ov.prof), "ÜB") + chip(I.eye, ov.passive, "Pass.") + (ov.spellDC ? chip(I.hat, ov.spellDC, "SG") : "") + "</div>" +
+      (flags || death ? '<div class="acomp-flags">' + death + flags + "</div>" : "") + "</div>";
   }
 
   function rollModeBar() {
@@ -340,34 +331,30 @@
   function renderOverview(st) {
     var ov = st.overview;
     var ab = ov.abilities.map(function (a) {
-      return '<div class="acomp-arow"><span class="acomp-aname">' + esc(a.label) + "<small>" + a.value + "</small></span>" +
-        '<button class="acomp-roll" data-roll="check" data-key="' + a.key + '">' + I.die + signed(a.mod) + "</button>" +
-        '<button class="acomp-roll' + (a.saveProf ? " prof" : "") + '" data-roll="save" data-key="' + a.key + '">' + (a.saveProf ? I.dot : I.shield) + signed(a.save) + "</button></div>";
+      return '<div class="acomp-ability"><button class="acomp-ab-main" data-roll="check" data-key="' + a.key + '"><span class="abbr">' + esc(a.abbr) + '</span><span class="mod">' + signed(a.mod) + '</span><span class="score">' + a.value + "</span></button>" +
+        '<button class="acomp-ab-save' + (a.saveProf ? " prof" : "") + '" data-roll="save" data-key="' + a.key + '"><span class="dot"></span>RW ' + signed(a.save) + "</button></div>";
     }).join("");
     var icon = function (p) { return p >= 2 ? I.check : p >= 1 ? I.dot : p > 0 ? I.half : I.ring; };
     var sk = ov.skills.map(function (s) {
-      return '<button class="acomp-row-btn' + (s.prof > 0 ? " prof" : "") + '" data-roll="skill" data-key="' + s.key + '"><i>' + icon(s.prof) + "</i><span>" + esc(s.label) + "</span><small>" + esc(s.ability) + '</small><b class="acomp-roll">' + signed(s.total) + "</b></button>";
+      return '<button class="acomp-skill' + (s.prof > 0 ? " prof" : "") + '" data-roll="skill" data-key="' + s.key + '"><i>' + icon(s.prof) + '</i><span class="name">' + esc(s.label) + '</span><span class="abil">' + esc(s.ability) + '</span><span class="total">' + signed(s.total) + "</span></button>";
     }).join("");
-    var extra = ov.hitDice ? '<div class="acomp-arow acomp-arow-plain"><span class="acomp-aname">Trefferwürfel</span><b>' + ov.hitDice.value + "/" + ov.hitDice.max + "</b></div>" : "";
+    var extra = ov.hitDice ? '<div class="acomp-extra-line">Trefferwürfel <b>' + ov.hitDice.value + "/" + ov.hitDice.max + "</b></div>" : "";
     return '<div class="acomp-toolbar fc-rollbar"><span class="fc-hint">' + I.die + " Antippen würfelt in Foundry</span>" + rollModeBar() + "</div>" +
-      '<div class="acomp-drawer"><div class="acomp-drawer-cols">' +
-        '<div class="acomp-drawer-abilities"><div class="acomp-col-head"><span>Attribute</span><span>Probe</span><span>RW</span></div>' + ab + extra + "</div>" +
-        '<div class="acomp-drawer-skills"><div class="acomp-col-head"><span>Fertigkeiten</span><span>Wert</span></div>' + sk + "</div>" +
-      "</div></div>";
+      '<div class="acomp-overview"><section class="acomp-sheet"><h3>Attribute</h3><div class="acomp-abilities">' + ab + "</div>" + extra + "</section>" +
+      '<section class="acomp-sheet"><h3>Fertigkeiten</h3><div class="acomp-skills">' + sk + "</div></section></div>";
   }
 
-  function tile(item, opt) {
+  function row(item, opt) {
     opt = opt || {};
     var sel = S.sel && !S.sel.uuid && S.sel.id === item.id ? " selected" : "";
-    return '<div class="acomp-tile' + (opt.cls ? " " + opt.cls : "") + sel + '" data-item="' + item.id + '">' +
-      pic(item.img, item.name, "fill") +
-      (opt.qty !== undefined && opt.qty !== "" ? '<span class="acomp-qty">' + esc(opt.qty) + "</span>" : "") +
-      (opt.corner ? '<span class="acomp-tile-corner">' + opt.corner + "</span>" : "") +
-      '<span class="acomp-tile-label">' + esc(item.name) + "</span></div>";
+    return '<div class="acomp-row' + (opt.cls ? " " + opt.cls : "") + sel + '" data-item="' + item.id + '" style="--depth:' + (opt.depth || 0) + '">' +
+      (opt.left || "") + pic(item.img, item.name, "acomp-row-img") +
+      '<div class="acomp-row-text"><span class="acomp-row-name">' + esc(item.name) + "</span>" + (opt.meta ? '<span class="acomp-row-meta">' + esc(opt.meta) + "</span>" : "") + "</div>" +
+      (opt.right || "") + "</div>";
   }
 
-  function group(label, tiles, extra) {
-    return '<section class="acomp-group"><div class="acomp-group-head"><span>' + esc(label) + "</span>" + (extra ? '<span class="acomp-group-extra">' + extra + "</span>" : "") + '</div><div class="acomp-group-grid">' + (tiles || '<span class="acomp-none">Nichts vorhanden</span>') + "</div></section>";
+  function group(label, rows, extra) {
+    return '<section class="acomp-group"><h4 class="acomp-group-head"><span>' + esc(label) + "</span>" + (extra ? '<span class="acomp-group-extra">' + extra + "</span>" : "") + "</h4>" + (rows || '<div class="acomp-none">Nichts vorhanden</div>') + "</section>";
   }
 
   function gems(s, cls) {
@@ -392,70 +379,59 @@
         }
         var badges = (s.conc ? '<span class="acomp-badge">K</span>' : "") + (s.ritual ? '<span class="acomp-badge">R</span>' : "");
         var dim = !(s.prepared || s.level === 0 || s.method !== "spell");
-        var sel = S.sel && !S.sel.uuid && S.sel.id === s.id ? " selected" : "";
-        return '<div class="acomp-spell-row' + (dim ? " dim" : "") + sel + '" data-item="' + s.id + '">' + left + pic(s.img, s.name, "fc-spell-img") +
-          '<div class="acomp-spell-text"><span class="acomp-spell-name">' + esc(s.name) + "</span>" + (s.meta ? '<span class="acomp-spell-meta">' + esc(s.meta) + "</span>" : "") + "</div>" +
-          (badges ? '<span class="acomp-badges">' + badges + "</span>" : "") + "</div>";
+        return row(s, { left: left, meta: s.meta, right: badges ? '<span class="acomp-badges">' + badges + "</span>" : "", cls: dim ? "dim" : "" });
       }).join("");
       var g2 = gems(g.slot, "spell") + (g.pact ? '<span class="acomp-pact">Pakt</span>' + gems(g.pact, "pact") : "");
-      return '<section class="acomp-spell-group"><div class="acomp-col-head acomp-spell-head"><span>' + esc(g.label) + "</span>" + (g2 ? '<span class="acomp-group-extra">' + g2 + "</span>" : "") + "</div>" +
-        (rows || '<div class="acomp-none ink">Keine Zauber</div>') + "</section>";
+      return group(g.label, rows, g2);
     }).join("");
-    return head + '<div class="acomp-drawer acomp-spells">' + info + (body || '<p class="acomp-none ink">Keine Zauber</p>') + "</div>";
+    return head + '<div class="acomp-sheet acomp-list">' + info + (body || '<p class="acomp-none">Keine Zauber</p>') + "</div>";
   }
 
   function renderFeatures(st) {
     var body = st.features.map(function (g) {
       return group(g.label, g.items.map(function (f) {
-        return tile(f, { qty: f.uses ? f.uses.label : "", cls: f.uses && f.uses.value <= 0 ? "is-empty" : "" });
+        return row(f, { meta: f.meta, right: f.uses ? '<span class="acomp-uses">' + esc(f.uses.label) + "</span>" : "" });
       }).join(""));
     }).join("");
-    return panel("features", body || '<p class="acomp-none">Keine Merkmale</p>');
+    return '<div class="acomp-sheet acomp-list">' + (body || '<p class="acomp-none">Keine Merkmale</p>') + "</div>";
   }
 
   function renderInventory(st) {
     var inv = st.inventory || { groups: [], currency: [] };
     var coins = (inv.currency || []).filter(function (c) { return c.value || ["gp", "sp", "cp"].indexOf(c.key) >= 0; })
-      .map(function (c) { return chip(I.coins, c.value, c.abbr, "acomp-coin coin-" + esc(c.key)); }).join("");
-    var enc = inv.encumbrance ? '<div class="acomp-chip acomp-chip-hp acomp-enc" style="--pct:' + (inv.encumbrance.pct / 100) + '"><span class="acomp-hp-bar"></span>' + I.weight + "<b>" + inv.encumbrance.value + '</b><span class="acomp-sep">/</span><b class="max">' + inv.encumbrance.max + "</b></div>" : "";
-    var tileOf = function (i) {
-      var corner = "";
-      if (i.equippable) corner += '<button class="acomp-mini' + (i.equipped ? " on" : "") + '"' + (st.owner ? ' data-equip="' + i.id + '"' : " disabled") + ">" + I.shield + "</button>";
-      if (i.attuned) corner += '<span class="acomp-badge sun">' + I.sun + "</span>";
-      return tile(i, { qty: i.uses ? i.uses.label : (i.qty !== 1 ? i.qty : ""), corner: corner, cls: i.uses && i.uses.value <= 0 ? "is-empty" : "" });
-    };
-    var html = "";
-    inv.groups.forEach(function (g) {
-      html += group(g.label, g.items.filter(function (i) { return !i.depth; }).map(tileOf).join(""));
-      var nested = {}, order = [];
-      g.items.filter(function (i) { return i.depth; }).forEach(function (i) { if (!nested[i.parent]) { nested[i.parent] = []; order.push(i.parent); } nested[i.parent].push(i); });
-      order.forEach(function (p) { html += group("Inhalt: " + p, nested[p].map(tileOf).join("")); });
-    });
-    return '<div class="acomp-purse">' + coins + enc + "</div>" + panel("inventory", html || '<p class="acomp-none">Inventar ist leer</p>');
+      .map(function (c) { return '<span class="acomp-coin coin-' + esc(c.key) + '"><b>' + c.value + "</b>" + esc(c.abbr) + "</span>"; }).join("");
+    var enc = inv.encumbrance ? '<div class="acomp-enc">' + I.weight + '<div class="bar"><span style="width:' + inv.encumbrance.pct + '%"></span></div><small>' + inv.encumbrance.value + "/" + inv.encumbrance.max + "</small></div>" : "";
+    var body = inv.groups.map(function (g) {
+      return group(g.label, g.items.map(function (i) {
+        var right = (i.uses ? '<span class="acomp-uses">' + esc(i.uses.label) + "</span>" : "") +
+          (i.qty !== 1 ? '<span class="acomp-qty">×' + i.qty + "</span>" : "") +
+          (i.attuned ? '<span class="acomp-attuned">' + I.sun + "</span>" : "") +
+          (i.equippable ? '<button class="acomp-equip' + (i.equipped ? " on" : "") + '"' + (st.owner ? ' data-equip="' + i.id + '"' : " disabled") + ">" + I.shield + "</button>" : '<span class="acomp-prep-sp"></span>');
+        return row(i, { meta: i.weight, right: right, depth: i.depth, cls: i.depth ? "nested" : "" });
+      }).join(""));
+    }).join("");
+    return '<div class="acomp-purse">' + coins + enc + '</div><div class="acomp-sheet acomp-list">' + (body || '<p class="acomp-none">Inventar ist leer</p>') + "</div>";
   }
 
   function renderParty(st) {
     var party = st.party || { members: [] };
-    if (!party.members.length) return panel("party", '<p class="acomp-none">' + (party.source === "groupoverview" ? "In Ascandir - Groupoverview ist noch keine Gruppe festgelegt (macht der SL)." : "Keine Gruppe gefunden.") + "</p>");
-    var cards = party.members.map(function (m) {
+    if (!party.members.length) return '<div class="acomp-sheet"><p class="acomp-none">' + (party.source === "groupoverview" ? "In Ascandir - Groupoverview ist noch keine Gruppe festgelegt (macht der SL)." : "Keine Gruppe gefunden.") + "</p></div>";
+    var pips = function (n) { var o = ""; for (var i = 0; i < 3; i++) o += '<span class="pip' + (i < n ? " on" : "") + '"></span>'; return o; };
+    var rows = party.members.map(function (m) {
       var hp;
-      if (m.mode === "status") hp = '<div class="acomp-chip acomp-injury injury-' + m.injury.level + '"><b>' + esc(m.injury.label) + "</b></div>";
+      if (m.mode === "status") hp = '<div class="acomp-injury injury-' + m.injury.level + '">' + esc(m.injury.label) + "</div>";
       else {
-        var txt = m.mode === "exact" ? "<b>" + m.hp.value + '</b><span class="acomp-sep">/</span><b class="max">' + m.hp.max + "</b>" + (m.hp.temp ? '<b class="temp">+' + m.hp.temp + "</b>" : "") : "";
-        hp = '<div class="acomp-chip acomp-chip-hp hp-' + m.hpClass + '" style="--pct:' + (m.hp.pct / 100) + '"><span class="acomp-hp-bar"></span><small>TP</small>' + txt + "</div>";
+        var txt = m.mode === "exact" ? '<span class="acomp-member-hp-txt"><b>' + m.hp.value + "</b> / " + m.hp.max + (m.hp.temp ? " <em>+" + m.hp.temp + "</em>" : "") + "</span>" : "";
+        hp = '<div class="acomp-member-hp hp-' + m.hpClass + '"><div class="acomp-hp-bar"><span class="fill" style="width:' + m.hp.pct + '%"></span><span class="temp" style="left:' + m.hp.pct + "%;width:" + Math.min(100 - m.hp.pct, m.hp.tempPct) + '%"></span></div>' + txt + "</div>";
       }
       var slots = m.slots.length ? '<div class="acomp-member-slots">' + m.slots.map(function (s) { return '<span class="acomp-slot"><b>' + (s.pact ? "P" : s.level) + "</b>" + gems(s, s.pact ? "pact" : "spell") + "</span>"; }).join("") + "</div>" : "";
       var effects = m.effects.length ? '<div class="acomp-member-effects">' + m.effects.map(function (e) { return '<img src="' + esc(img(e.img)) + '" alt="">'; }).join("") + "</div>" : "";
-      var death = "";
-      if (m.death) {
-        var mk = function (n) { var o = ""; for (var i = 0; i < 3; i++) o += '<i class="dot' + (i < n ? " on" : "") + '">' + I.dot + "</i>"; return o; };
-        death = '<div class="acomp-death-row small"><span class="ok">' + mk(m.death.success) + "</span>" + I.skull + '<span class="bad">' + mk(m.death.failure) + "</span></div>";
-      }
+      var death = m.death ? '<div class="acomp-member-death">' + I.skull + '<span class="ok">' + pips(m.death.success) + '</span><span class="bad">' + pips(m.death.failure) + "</span></div>" : "";
       return '<div class="acomp-member' + (m.active ? " active" : "") + (m.id === st.actorId ? " self" : "") + " hp-" + m.hpClass + '"' + (m.owned ? ' data-actor="' + m.id + '"' : "") + ">" +
-        '<div class="acomp-member-img">' + pic(m.img, m.name, "fill") + "</div>" +
-        '<div class="acomp-member-body"><div class="acomp-member-head"><span class="acomp-member-name">' + esc(m.name) + "</span>" + chip(I.shield, m.ac, "") + "</div>" + hp + effects + death + slots + "</div></div>";
+        pic(m.img, m.name, "acomp-member-img") +
+        '<div class="acomp-member-body"><div class="acomp-member-head"><span class="acomp-member-name">' + esc(m.name) + "</span>" + effects + '<span class="acomp-member-ac">' + I.shield + esc(m.ac) + "</span></div>" + hp + death + slots + "</div></div>";
     }).join("");
-    return panel("party", '<div class="acomp-party">' + cards + "</div>");
+    return '<div class="acomp-sheet acomp-party">' + rows + "</div>";
   }
 
   // ------------------------------------------------------------ Beschreibung = Pergament-Tooltip
