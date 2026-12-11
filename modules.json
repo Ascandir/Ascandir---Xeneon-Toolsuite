@@ -35,15 +35,15 @@
     {
       "id": "foundry-companion",
       "name": "FoundryVTT Companion",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "type": "module",
       "description": "Dein D&D-Charakter aus Foundry VTT auf der Xeneon Edge: Trefferpunkte, Werte, Zauber mit Zauberplätzen, Merkmale und Inventar. Antippen zeigt die volle Beschreibung, würfeln, Zauber wirken und Gegenstände benutzen geht direkt vom Widget. Braucht das Foundry-Modul „Ascandir - FoundryVTT Companion“.",
-      "notes": "Neue Optik wie das Ascandir Combat HUD (Pergament statt Holzmaserung hinter Text, Kacheln, Banner, Schrift und Design aus Foundry). Neuer Reiter Gruppe mit den Einstellungen aus Ascandir - Groupoverview. Braucht das Foundry-Modul ab Version 0.3.0.",
+      "notes": "Optik wie das Ascandir Combat HUD mit Pergament (gut lesbar), Zauber als Liste mit Komponenten, Zeitaufwand und Reichweite, neuer Reiter Gruppe (untereinander) mit den Einstellungen aus Ascandir - Groupoverview. Braucht das Foundry-Modul ab Version 0.3.1.",
       "repo": "https://github.com/Ascandir/Ascandir---FoundryVTT-Companion",
       "requires": "1.3.0",
-      "url": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/releases/download/foundry-companion-v1.1.0/foundry-companion-1.1.0.zip",
-      "sha256": "6582f4effefe79c61d3fd748eff9ad3f841237fc1e2e99b2ea8daf3f1e83a26d",
-      "size": 75069
+      "url": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/releases/download/foundry-companion-v1.1.1/foundry-companion-1.1.1.zip",
+      "sha256": "76a3c821114443270091b280d29766acf7693e327d9593b9f4627b1523967997",
+      "size": 76304
     },
     {
       "id": "kalender",
