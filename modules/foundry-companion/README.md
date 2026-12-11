@@ -23,7 +23,7 @@ Der Browser mit Foundry muss offen bleiben, darf aber im Hintergrund oder auf ei
 
 - **Oben** Porträt, Name (antippen = Charakter wechseln, wenn dir mehrere gehören), Trefferpunkte mit temporären TP, RK, Initiative, Bewegung, Übungsbonus, passive Wahrnehmung, Zauber-SG, Inspiration, Erschöpfung, Zustände. Bei 0 TP die Todesrettungswürfe (antippen würfelt).
 - **Übersicht**: Attribute, Rettungswürfe, Fertigkeiten. Antippen würfelt in Foundry. Mit *Vorteil*/*Nachteil* oben gilt der nächste Wurf entsprechend.
-- **Zauber**: nach Grad, mit Zauberplätzen und Paktmagie, Konzentration (K) und Ritual (R). Buch-Symbol = vorbereiten, *Nur vorbereitete* filtert.
+- **Zauber**: Liste auf Pergament nach Grad, mit Zauberplätzen als Edelsteinen (Paktmagie violett), Komponenten, Zeitaufwand, Reichweite, Konzentration (K) und Ritual (R). Buch-Symbol = vorbereiten, *Nur vorbereitete* filtert.
 - **Merkmale**: Herkunft & Klassen, Klassen-, Volks- und Hintergrundmerkmale, Talente, mit Nutzungen.
 - **Inventar**: Geld, Traglast, Gegenstände als Kacheln, Behälter-Inhalt als eigene Gruppe, Schild-Symbol = ausrüsten.
 - **Gruppe**: alle Mitglieder mit Porträt, RK, TP, Zuständen und Zauberplätzen. Gruppe und SL-Vorgaben (TP genau / Balken / Verletzungsgrad, Zauberplätze, Todesrettungswürfe) kommen aus **Ascandir - Groupoverview**. Eigenen Charakter antippen = zu ihm wechseln.

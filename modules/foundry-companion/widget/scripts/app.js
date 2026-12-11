@@ -380,25 +380,28 @@
   function renderSpells(st) {
     var ov = st.overview;
     var head = '<div class="acomp-toolbar"><span class="fc-hint"></span><button class="fc-toggle' + (S.preparedOnly ? " on" : "") + '" data-act="prepOnly">Nur vorbereitete</button></div>';
-    var extra = ov.spellDC ? '<span class="acomp-extra">SG ' + ov.spellDC + " · " + signed(ov.spellAtk) + "</span>" : "";
+    var info = ov.spellDC ? '<div class="acomp-spellinfo"><span>' + esc(ov.spellAbility) + "</span><span>SG <b>" + ov.spellDC + "</b></span><span>Zauberangriff <b>" + signed(ov.spellAtk) + "</b></span></div>" : "";
     var body = st.spells.map(function (g) {
       var items = g.items.filter(function (s) { return !S.preparedOnly || s.level === 0 || s.method !== "spell" || s.prepared > 0; });
       if (!items.length && !g.slot && !g.pact) return "";
-      var tiles = items.map(function (s) {
-        var corner = "";
+      var rows = items.map(function (s) {
+        var left = '<span class="acomp-prep-sp"></span>';
         if (s.method === "spell" && s.level > 0) {
           var icon = s.prepared === 2 ? I.pin : s.prepared ? I.bookOpen : I.book;
-          corner += '<button class="acomp-mini' + (s.prepared ? " on" : "") + '"' + (s.canPrepare && st.owner ? ' data-prep="' + s.id + '"' : " disabled") + ">" + icon + "</button>";
+          left = '<button class="acomp-prep' + (s.prepared ? " on" : "") + '"' + (s.canPrepare && st.owner ? ' data-prep="' + s.id + '"' : " disabled") + ">" + icon + "</button>";
         }
-        if (s.conc) corner += '<span class="acomp-badge">K</span>';
-        if (s.ritual) corner += '<span class="acomp-badge">R</span>';
-        var unprepared = !(s.prepared || s.level === 0 || s.method !== "spell");
-        return tile(s, { corner: corner, cls: unprepared ? "is-empty" : "" });
+        var badges = (s.conc ? '<span class="acomp-badge">K</span>' : "") + (s.ritual ? '<span class="acomp-badge">R</span>' : "");
+        var dim = !(s.prepared || s.level === 0 || s.method !== "spell");
+        var sel = S.sel && !S.sel.uuid && S.sel.id === s.id ? " selected" : "";
+        return '<div class="acomp-spell-row' + (dim ? " dim" : "") + sel + '" data-item="' + s.id + '">' + left + pic(s.img, s.name, "fc-spell-img") +
+          '<div class="acomp-spell-text"><span class="acomp-spell-name">' + esc(s.name) + "</span>" + (s.meta ? '<span class="acomp-spell-meta">' + esc(s.meta) + "</span>" : "") + "</div>" +
+          (badges ? '<span class="acomp-badges">' + badges + "</span>" : "") + "</div>";
       }).join("");
       var g2 = gems(g.slot, "spell") + (g.pact ? '<span class="acomp-pact">Pakt</span>' + gems(g.pact, "pact") : "");
-      return group(g.label, tiles, g2);
+      return '<section class="acomp-spell-group"><div class="acomp-col-head acomp-spell-head"><span>' + esc(g.label) + "</span>" + (g2 ? '<span class="acomp-group-extra">' + g2 + "</span>" : "") + "</div>" +
+        (rows || '<div class="acomp-none ink">Keine Zauber</div>') + "</section>";
     }).join("");
-    return head + panel("spells", body || '<p class="acomp-none">Keine Zauber</p>', extra);
+    return head + '<div class="acomp-drawer acomp-spells">' + info + (body || '<p class="acomp-none ink">Keine Zauber</p>') + "</div>";
   }
 
   function renderFeatures(st) {
@@ -506,9 +509,9 @@
   }
 
   function markSelected() {
-    Array.prototype.forEach.call(document.querySelectorAll(".acomp-tile.selected"), function (r) { r.classList.remove("selected"); });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-item].selected"), function (r) { r.classList.remove("selected"); });
     if (S.sel && !S.sel.uuid) {
-      var r = document.querySelector('.acomp-tile[data-item="' + S.sel.id + '"]');
+      var r = document.querySelector('[data-item="' + S.sel.id + '"]');
       if (r) r.classList.add("selected");
     }
   }

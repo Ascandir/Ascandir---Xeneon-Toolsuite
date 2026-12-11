@@ -140,3 +140,9 @@ body[data-size="s"] { --acomp-tile: 5.2em; }
 body[data-size="s"] .acomp-tile { width: 5.2em; height: 5.2em; }
 /* M: Portrait oben etwas flacher */
 body[data-size="m"] .acomp-portrait { height: 15em; }
+
+/* Zauberliste: Symbol mit Ersatzbuchstaben */
+.fc-spell-img { flex: 0 0 2.4em; width: 2.4em; height: 2.4em; border: 1px solid var(--ach-frame-dark); border-radius: 2px; }
+.fc-spell-img::before { font-size: 1.2em; }
+.acomp-spell-row { min-height: 3em; }
+.acomp-prep svg { font-size: 1.05em; }

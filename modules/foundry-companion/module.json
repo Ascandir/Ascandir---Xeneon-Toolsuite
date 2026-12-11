@@ -1,12 +1,12 @@
 {
   "id": "foundry-companion",
   "name": "FoundryVTT Companion",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "type": "module",
   "assembly": "FoundryCompanion.Module.dll",
   "class": "Ascandir.FoundryCompanion.FcModule",
   "description": "Dein D&D-Charakter aus Foundry VTT auf der Xeneon Edge: Trefferpunkte, Werte, Zauber mit Zauberplätzen, Merkmale und Inventar. Antippen zeigt die volle Beschreibung, würfeln, Zauber wirken und Gegenstände benutzen geht direkt vom Widget. Braucht das Foundry-Modul „Ascandir - FoundryVTT Companion“.",
-  "notes": "Neue Optik wie das Ascandir Combat HUD (Pergament statt Holzmaserung hinter Text, Kacheln, Banner, Schrift und Design aus Foundry). Neuer Reiter Gruppe mit den Einstellungen aus Ascandir - Groupoverview. Braucht das Foundry-Modul ab Version 0.3.0.",
+  "notes": "Optik wie das Ascandir Combat HUD mit Pergament (gut lesbar), Zauber als Liste mit Komponenten, Zeitaufwand und Reichweite, neuer Reiter Gruppe (untereinander) mit den Einstellungen aus Ascandir - Groupoverview. Braucht das Foundry-Modul ab Version 0.3.1.",
   "repo": "https://github.com/Ascandir/Ascandir---FoundryVTT-Companion",
   "references": [
     "System.Windows.Forms.dll",
