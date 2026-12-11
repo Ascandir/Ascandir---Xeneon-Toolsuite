@@ -33,6 +33,19 @@
       "size": 23347
     },
     {
+      "id": "foundry-companion",
+      "name": "FoundryVTT Companion",
+      "version": "1.0.0",
+      "type": "module",
+      "description": "Dein D&D-Charakter aus Foundry VTT auf der Xeneon Edge: Trefferpunkte, Werte, Zauber mit Zauberplätzen, Merkmale und Inventar. Antippen zeigt die volle Beschreibung, würfeln, Zauber wirken und Gegenstände benutzen geht direkt vom Widget. Braucht das Foundry-Modul „Ascandir - FoundryVTT Companion“.",
+      "notes": "Erste Version.",
+      "repo": "https://github.com/Ascandir/Ascandir---FoundryVTT-Companion",
+      "requires": "1.3.0",
+      "url": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/releases/download/foundry-companion-v1.0.0/foundry-companion-1.0.0.zip",
+      "sha256": "3b82f82e221cc4354507d8aa555271a9d8652a528212e2395b0a628abf76bd99",
+      "size": 63138
+    },
+    {
       "id": "kalender",
       "name": "Ascandir Kalender",
       "version": "1.6.0",
