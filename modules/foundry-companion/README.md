@@ -25,10 +25,12 @@ Der Browser mit Foundry muss offen bleiben, darf aber im Hintergrund oder auf ei
 - **Übersicht**: Attribute, Rettungswürfe, Fertigkeiten. Antippen würfelt in Foundry. Mit *Vorteil*/*Nachteil* oben gilt der nächste Wurf entsprechend.
 - **Zauber**: nach Grad, mit Zauberplätzen und Paktmagie, Konzentration (K) und Ritual (R). Buch-Symbol = vorbereiten, *Nur vorbereitete* filtert.
 - **Merkmale**: Herkunft & Klassen, Klassen-, Volks- und Hintergrundmerkmale, Talente, mit Nutzungen.
-- **Inventar**: Geld, Traglast, Gegenstände, Behälter-Inhalt eingerückt, Schild-Symbol = ausrüsten.
+- **Inventar**: Geld, Traglast, Gegenstände als Kacheln, Behälter-Inhalt als eigene Gruppe, Schild-Symbol = ausrüsten.
+- **Gruppe**: alle Mitglieder mit Porträt, RK, TP, Zuständen und Zauberplätzen. Gruppe und SL-Vorgaben (TP genau / Balken / Verletzungsgrad, Zauberplätze, Todesrettungswürfe) kommen aus **Ascandir - Groupoverview**. Eigenen Charakter antippen = zu ihm wechseln.
+- **Optik** wie das Ascandir Combat HUD; Farben, Texturen und Schrift (Modesto Condensed) übernimmt das Widget live aus deinem Foundry und dem dort gewählten HUD-Design.
 - **Antippen** eines Eintrags öffnet die Beschreibung auf Pergament, mit *Wirken*/*Benutzen*. Verweise im Text öffnen den verlinkten Eintrag, Würfelformeln würfeln.
 - Größen: **S** kompakt, **M** Liste mit aufklappender Beschreibung, **L/XL** Liste und Beschreibung nebeneinander.
-- Einstellungen in iCUE: Akzentfarbe, Hintergrund-Deckkraft, Textgröße.
+- Einstellungen in iCUE: Hintergrund-Deckkraft, Textgröße.
 
 ## Daten
 
@@ -38,4 +40,5 @@ Der Browser mit Foundry muss offen bleiben, darf aber im Hintergrund oder auf ei
 
 - `src/Server.cs` – Webserver: `/foundry/state`, `/foundry/poll` (Long-Poll für Befehle), `/foundry/result` für Foundry; `/api/state` (Long-Poll), `/api/cmd`, `/img` fürs Widget; `/widget/` als Vorschau
 - `src/Module.cs`, `src/SettingsPage.cs` – Modul und Einstellungsseite
+- `widget/styles/hud.css` – Kopie von `styles/companion.css` aus dem Foundry-Modul (gleiche Bausteine), `widget/styles/main.css` – Widget-Ergänzungen
 - `widget/` – iCUE-Widget, wird beim Bauen zu `FoundryVTT Companion.icuewidget` gepackt
