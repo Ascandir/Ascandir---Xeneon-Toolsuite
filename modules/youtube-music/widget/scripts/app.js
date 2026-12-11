@@ -652,6 +652,13 @@
       S.lastOk = Date.now(); S.everOk = true; S.failCount = 0;
       S.phase = j.phase; S.runtimeMissing = !!j.runtimeMissing;
       var st = j.state || {};
+      // Nach Play/Pause den gewünschten Zustand kurz festhalten, bis der Player ihn meldet –
+      // sonst springt das Symbol durch veraltete Zwischenstände hin und her.
+      var pp = S.pendingPlay;
+      if (pp) {
+        if (st.playing === pp.want || performance.now() > pp.until) S.pendingPlay = null;
+        else { st.playing = pp.want; st.buffering = false; if (S.st) st.pos = curPos(); }
+      }
       var prevVid = S.st && S.st.vid, prevLogged = S.st && S.st.logged;
       S.st = st; S.stTime = performance.now();
       renderNow();
@@ -771,7 +778,12 @@
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-cmd]"); if (!b) return;
     var name = b.dataset.cmd;
-    if (name === "playPause" && S.st) { S.st.playing = !S.st.playing; S.st.pos = curPos(); S.stTime = performance.now(); renderNow(); }
+    if (name === "playPause" && S.st) {
+      var want = !S.st.playing;
+      S.st.pos = curPos(); S.stTime = performance.now(); S.st.playing = want;
+      S.pendingPlay = { want: want, until: performance.now() + 3000 };
+      renderNow();
+    }
     cmd(name).then(function () { setTimeout(poll, 350); });
   });
   $("miniMeta").addEventListener("click", function () { showTab("now"); });

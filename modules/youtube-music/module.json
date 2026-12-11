@@ -1,12 +1,12 @@
 {
   "id": "youtube-music",
   "name": "YouTube Music",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "type": "module",
   "assembly": "YouTubeMusic.Module.dll",
   "class": "Ascandir.YouTubeMusic.YtmModule",
   "description": "YouTube Music auf der Xeneon Edge: ein Player im Hintergrund (mit Google-Anmeldung, damit dein Premium gilt, und einstellbarer Audioqualität) und ein Widget für die Größen S und M zum Steuern und Durchblättern von Startseite, Bibliothek, Suche und Warteschlange.",
-  "notes": "„Läuft“: Player-Knöpfe mittig über der Zeile darunter. Dazu aus 1.0.1: kleineres Cover, Fortschritt unten, Titel starten zuverlässig.",
+  "notes": "Play/Pause springt nicht mehr hin und her.",
   "repo": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/tree/main/modules/youtube-music",
   "references": ["System.Windows.Forms.dll", "System.Drawing.dll", "System.Web.Extensions.dll", "System.Core.dll"],
   "nuget": [
