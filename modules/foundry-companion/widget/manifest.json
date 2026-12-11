@@ -1,0 +1,14 @@
+{
+  "author": "Ascandir",
+  "id": "com.ascandir.foundrycompanion",
+  "name": "FoundryVTT Companion (Ascandir)",
+  "description": "Dein D&D-Charakter aus Foundry VTT auf der Xeneon Edge: Trefferpunkte, Werte, Zauber, Merkmale und Inventar. Antippen zeigt die Beschreibung, würfeln und wirken direkt vom Widget. Braucht die Ascandir Xeneon Toolsuite und das Foundry-Modul „Ascandir - FoundryVTT Companion“.",
+  "version": "1.0.0",
+  "preview_icon": "resources/icon.svg",
+  "min_app_version": "5.45",
+  "min_framework_version": "1.4.0",
+  "os": [{ "platform": "windows" }],
+  "supported_devices": [{ "type": "dashboard_lcd", "features": ["sensor-screen"] }],
+  "interactive": true,
+  "permissions": [{ "type": "url", "domain": "localhost", "port": 47803 }]
+}

@@ -11,6 +11,7 @@ Eine App für alle Ascandir-Tools rund um die **Corsair Xeneon Edge**. Die Tools
 | **Ascandir Kalender** | iCUE-Widget mit den nächsten Terminen aus deinem öffentlichen Google-Kalender, mit Countdown. Eingestellt wird es in iCUE (Kalender-URL, Zeitraum, Farben). |
 | **[Discord Sidekick](modules/discord/README.md)** | Discord auf der Edge: Server und Kanäle, wer in welchem Sprachkanal ist, Calls beitreten/verlassen, Chats mitlesen, Benachrichtigungen, Lautstärke pro Person, Stumm/Taub. Braucht die Discord-Desktop-App und eine eigene Discord-Anwendung, die Einrichtung im Modul führt Schritt für Schritt. |
 | **[YouTube Music](modules/youtube-music/README.md)** | Player im Hintergrund mit Google-Anmeldung (dein Premium gilt) und einstellbarer Qualität, dazu ein Widget für S und M: Abspielen/Pause/Weiter/Zurück und Durchblättern von Startseite, Bibliothek, Suche und Warteschlange direkt auf der Edge. |
+| **[FoundryVTT Companion](modules/foundry-companion/README.md)** | Dein D&D-Charakter aus Foundry VTT auf der Edge: Trefferpunkte, Werte, Zauber mit Zauberplätzen, Merkmale und Inventar. Antippen zeigt die Beschreibung, würfeln, wirken und benutzen direkt vom Widget. Braucht das Foundry-Modul [Ascandir - FoundryVTT Companion](https://github.com/Ascandir/Ascandir---FoundryVTT-Companion). |
 
 Alle Quellen liegen hier im Repo unter `modules/`.
 
@@ -71,6 +72,7 @@ modules/<id>/         ein Ordner pro Modul: module.json + src/*.cs (+ files/ fü
 modules/wow-forever/  komplettes WoW-Projekt: Addon, Begleit-App, Widget-Quellen, Tests (eigenes README)
 modules/kalender/     Kalender-Widget (Quellordner widget/, wird beim Bauen zur .icuewidget gepackt)
 modules/youtube-music/  YouTube Music: Modul (src/), Bridge-Skript (files/), Widget (widget/); WebView2 kommt beim Bauen von NuGet
+modules/foundry-companion/  FoundryVTT Companion: Modul (src/) mit Webserver für Foundry und Widget, Widget (widget/)
 .github/workflows/release.yml   baut bei jedem Push auf main und legt für neue Versionen GitHub-Releases an
 .github/workflows/build-check.yml  baut Arbeitszweige (nicht main) zur Kontrolle, ohne zu veröffentlichen
 modules.json          Katalog (Update-Feed), den die Toolsuite von hier abruft – schreibt der Release-Ablauf
