@@ -9,15 +9,15 @@
     {
       "id": "discord",
       "name": "Discord Sidekick",
-      "version": "1.2.1",
+      "version": "1.2.2",
       "type": "module",
       "description": "Discord auf der Xeneon Edge: Server und Kanäle durchblättern, sehen wer in welchem Sprachkanal ist, Calls beitreten und verlassen, Chats mitlesen, Benachrichtigungen, Teilnehmer im Call mit Lautstärke pro Person, Stumm/Taub. Braucht die Discord-Desktop-App und eine eigene (kostenlose) Discord-App – die Einrichtung führt dich Schritt für Schritt.",
-      "notes": "Vencord-Einrichtung: nutzt jetzt das bewährte Node.js 24 (ersatzweise 22) statt der allerneuesten Version, prüft vor dem Bau, ob Node und npm starten, und ersetzt eine fehlerhafte Node-Installation automatisch. Behebt „Invalid package config … npm\\package.json“.",
+      "notes": "Vencord-Einrichtung: übernimmt nichts mehr von früheren, abgebrochenen Versuchen (die hinterließen Dateien voller Nullen) und startet bei Fehlern mit geleerten Zwischenspeichern einmal ganz frisch. Behebt „ERR_PNPM_CMD_SHIM_PARSE_MANIFEST“, „TAR_BAD_ARCHIVE“ und „EINTEGRITY“.",
       "repo": "",
       "requires": "1.3.0",
-      "url": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/releases/download/discord-v1.2.1/discord-1.2.1.zip",
-      "sha256": "45c5afcdb21bfd11952b28667acea1c7076bc24a07b5289fcf74f35e884b9d51",
-      "size": 77059
+      "url": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/releases/download/discord-v1.2.2/discord-1.2.2.zip",
+      "sha256": "0b8407b08dea9b01eafd7438fa31a936c2ef79d3b54e33c50d3abf8dbeee2a32",
+      "size": 77304
     },
     {
       "id": "edge-switcher",
