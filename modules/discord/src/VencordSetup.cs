@@ -184,11 +184,15 @@ namespace DiscordSidekick
                 { "npm_config_update_notifier", "false" },
                 { "PNPM_HOME", Path.Combine(CacheDir, "pnpm") },
                 { "COREPACK_HOME", Path.Combine(CacheDir, "corepack") },
+                { "LOCALAPPDATA", Path.Combine(CacheDir, "localappdata") },
+                { "XDG_CACHE_HOME", Path.Combine(CacheDir, "xdg-cache") },
+                { "XDG_STATE_HOME", Path.Combine(CacheDir, "xdg-state") },
                 { "VENCORD_HASH", hash != null ? hash.Substring(0, 7) : "ascandir" },
                 { "VENCORD_REMOTE", "Vendicated/Vencord" },
                 { "CI", "true" }
             };
-            string pnpmDirs = " --store-dir " + Q(Path.Combine(CacheDir, "pnpm-store")) + " --cache-dir " + Q(Path.Combine(CacheDir, "pnpm-cache"));
+            // pnpm 12 kennt nur noch --store-dir; Cache/Zustand landen über LOCALAPPDATA/XDG ebenfalls im Toolsuite-Ordner
+            string pnpmDirs = " --store-dir " + Q(Path.Combine(CacheDir, "pnpm-store"));
             Say("Installiere Bauwerkzeuge (" + pnpm + ") – das dauert beim ersten Mal ein paar Minuten …");
             if (Run(node, Q(npx) + " --yes " + pnpm + " install --frozen-lockfile" + pnpmDirs, SrcDir, env) != 0)
             {
