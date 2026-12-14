@@ -133,17 +133,23 @@ namespace DiscordSidekick
             Directory.CreateDirectory(root);
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
 
-            // 1. Node.js
+            // 1. Node.js (bewährte LTS-Version, mit Selbsttest)
             string node = FindNode();
             if (node == null)
             {
-                Say("Lade Node.js (wird nur für den Bau gebraucht, landet in " + NodeDir + ") …");
-                DownloadNode();
-                node = Path.Combine(NodeDir, "node.exe");
+                foreach (int major in new[] { 24, 22 })
+                {
+                    Say("Lade Node.js " + major + " (wird nur für den Bau gebraucht, landet in " + NodeDir + ") …");
+                    try { DownloadNode(major); }
+                    catch (Exception e) { Say("Node.js " + major + " konnte nicht geladen werden: " + e.Message); continue; }
+                    string local = Path.Combine(NodeDir, "node.exe");
+                    if (NodeWorks(local, true)) { node = local; break; }
+                    Say("Node.js " + major + " startet npm nicht – versuche eine andere Version …");
+                }
+                if (node == null) throw new Exception("Node.js lässt sich auf diesem PC nicht starten (Details im Protokoll). Blockiert ein Virenschutz den Ordner " + NodeDir + "?");
             }
             string nodeDir = Path.GetDirectoryName(node);
             string npx = Path.Combine(nodeDir, "node_modules", "npm", "bin", "npx-cli.js");
-            if (!File.Exists(npx)) throw new Exception("npx nicht gefunden neben " + node);
             Say("Node.js: " + node);
 
             // 2. Vencord-Quellcode
@@ -210,30 +216,86 @@ namespace DiscordSidekick
             }));
         }
 
-        string FindNode()
+        static readonly int[] GoodMajors = { 24, 22 };
+
+        static int NodeMajor(string node)
         {
-            string local = Path.Combine(NodeDir, "node.exe");
-            if (File.Exists(local)) return local;
-            foreach (var dir in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(';'))
+            try
+            {
+                var psi = new ProcessStartInfo(node, "--version") { UseShellExecute = false, RedirectStandardOutput = true, CreateNoWindow = true };
+                using (var pr = Process.Start(psi))
+                {
+                    string v = pr.StandardOutput.ReadToEnd().Trim(); pr.WaitForExit(10000);
+                    var mm = Regex.Match(v, @"v(\d+)");
+                    return mm.Success ? int.Parse(mm.Groups[1].Value) : 0;
+                }
+            }
+            catch { return 0; }
+        }
+
+        /// <summary>Startet npx einmal testweise (ohne Netz). Bei Fehler: Ursache ins Protokoll.</summary>
+        bool NodeWorks(string node, bool report)
+        {
+            string dir = Path.GetDirectoryName(node);
+            string npx = Path.Combine(dir, "node_modules", "npm", "bin", "npx-cli.js");
+            string pkg = Path.Combine(dir, "node_modules", "npm", "package.json");
+            if (!File.Exists(npx)) { if (report) Say("npm fehlt neben " + node); return false; }
+            try
+            {
+                var psi = new ProcessStartInfo(node, Q(npx) + " --version")
+                {
+                    UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
+                    StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8, WorkingDirectory = dir
+                };
+                using (var pr = Process.Start(psi))
+                {
+                    var errTask = pr.StandardError.ReadToEndAsync();
+                    string outp = pr.StandardOutput.ReadToEnd();
+                    if (!pr.WaitForExit(60000)) { try { pr.Kill(); } catch { } return false; }
+                    if (pr.ExitCode == 0) { log("Node-Selbsttest ok: " + node + " (npm " + outp.Trim() + ")"); return true; }
+                    log("Node-Selbsttest fehlgeschlagen (" + pr.ExitCode + "): " + errTask.Result);
+                }
+            }
+            catch (Exception e) { log("Node-Selbsttest: " + e.Message); }
+            if (report)
             {
                 try
                 {
-                    string p = Path.Combine(dir.Trim('"'), "node.exe");
+                    var bytes = File.ReadAllBytes(pkg);
+                    string head = Encoding.UTF8.GetString(bytes, 0, Math.Min(bytes.Length, 160)).Replace("\r", "\\r").Replace("\n", "\\n");
+                    bool json = Json.Parse(Encoding.UTF8.GetString(bytes).TrimStart('\uFEFF')) != null;
+                    Say("Diagnose: npm/package.json " + bytes.Length + " Bytes, " + (json ? "gültiges JSON" : "KEIN gültiges JSON") + ", Anfang: " + head);
+                }
+                catch (Exception e) { Say("Diagnose: npm/package.json nicht lesbar: " + e.Message); }
+            }
+            return false;
+        }
+
+        string FindNode()
+        {
+            string local = Path.Combine(NodeDir, "node.exe");
+            if (File.Exists(local))
+            {
+                if (Array.IndexOf(GoodMajors, NodeMajor(local)) >= 0 && NodeWorks(local, false)) return local;
+                Say("Ersetze das vorhandene Node.js in " + NodeDir + " …");
+                try { DeleteDir(NodeDir); } catch { }
+            }
+            foreach (var d in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(';'))
+            {
+                try
+                {
+                    string dir = d.Trim().Trim('"');
+                    if (dir.Length == 0) continue;
+                    string p = Path.Combine(dir, "node.exe");
                     if (!File.Exists(p)) continue;
-                    var psi = new ProcessStartInfo(p, "--version") { UseShellExecute = false, RedirectStandardOutput = true, CreateNoWindow = true };
-                    using (var pr = Process.Start(psi))
-                    {
-                        string v = pr.StandardOutput.ReadToEnd().Trim(); pr.WaitForExit(5000);
-                        var mm = Regex.Match(v, @"v(\d+)");
-                        if (mm.Success && int.Parse(mm.Groups[1].Value) >= 22 && File.Exists(Path.Combine(dir.Trim('"'), "node_modules", "npm", "bin", "npx-cli.js"))) return p;
-                    }
+                    if (NodeMajor(p) >= 22 && NodeWorks(p, false)) return p;
                 }
                 catch { }
             }
             return null;
         }
 
-        void DownloadNode()
+        void DownloadNode(int major)
         {
             string idx;
             using (var r = new StreamReader(Req("https://nodejs.org/dist/index.json").GetResponse().GetResponseStream())) idx = r.ReadToEnd();
@@ -243,21 +305,20 @@ namespace DiscordSidekick
             {
                 var d = o as Dictionary<string, object>;
                 if (d == null) continue;
-                var lts = Json.Get(d, "lts");
-                bool isLts = lts is string || (lts is bool && (bool)lts);
+                string v = Json.S(d, "version") ?? "";
                 var files = Json.Get(d, "files") as object[];
-                if (isLts && files != null && files.Contains("win-x64-zip")) { ver = Json.S(d, "version"); break; }
+                if (v.StartsWith("v" + major + ".") && files != null && files.Contains("win-x64-zip")) { ver = v; break; }
             }
-            if (ver == null) throw new Exception("Keine passende Node.js-Version gefunden.");
+            if (ver == null) throw new Exception("Keine Node.js-Version " + major + " gefunden.");
             string zip = Path.Combine(root, "node.zip");
             Download("https://nodejs.org/dist/" + ver + "/node-" + ver + "-win-x64.zip", zip);
             string tmp = Path.Combine(root, "node-entpacken");
-            if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
+            if (Directory.Exists(tmp)) DeleteDir(tmp);
             ZipFile.ExtractToDirectory(zip, tmp);
             File.Delete(zip);
             if (Directory.Exists(NodeDir)) DeleteDir(NodeDir);
             Directory.Move(Directory.GetDirectories(tmp).First(), NodeDir);
-            Directory.Delete(tmp, true);
+            DeleteDir(tmp);
             Say("Node.js " + ver + " bereit.");
         }
 
