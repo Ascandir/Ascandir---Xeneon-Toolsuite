@@ -1,12 +1,12 @@
 {
   "id": "discord",
   "name": "Discord Sidekick",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "type": "module",
   "assembly": "DiscordSidekick.Module.dll",
   "class": "DiscordSidekick.Module",
   "description": "Discord auf der Xeneon Edge: Server und Kanäle durchblättern, sehen wer in welchem Sprachkanal ist, Calls beitreten und verlassen, Chats mitlesen, Benachrichtigungen, Teilnehmer im Call mit Lautstärke pro Person, Stumm/Taub. Braucht die Discord-Desktop-App und eine eigene (kostenlose) Discord-App – die Einrichtung führt dich Schritt für Schritt.",
-  "notes": "Vencord-Einrichtung: nutzt jetzt das bewährte Node.js 24 (ersatzweise 22) statt der allerneuesten Version, prüft vor dem Bau, ob Node und npm starten, und ersetzt eine fehlerhafte Node-Installation automatisch. Behebt „Invalid package config … npm\\package.json“.",
+  "notes": "Vencord-Einrichtung: übernimmt nichts mehr von früheren, abgebrochenen Versuchen (die hinterließen Dateien voller Nullen) und startet bei Fehlern mit geleerten Zwischenspeichern einmal ganz frisch. Behebt „ERR_PNPM_CMD_SHIM_PARSE_MANIFEST“, „TAR_BAD_ARCHIVE“ und „EINTEGRITY“.",
   "references": [
     "System.Windows.Forms.dll",
     "System.Drawing.dll",

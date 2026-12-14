@@ -162,9 +162,7 @@ namespace DiscordSidekick
             ZipFile.ExtractToDirectory(zip, tmp);
             File.Delete(zip);
             string extracted = Directory.GetDirectories(tmp).First();
-            // node_modules vom letzten Bau übernehmen, das spart Zeit
-            string oldModules = Path.Combine(SrcDir, "node_modules");
-            if (Directory.Exists(oldModules)) { try { Directory.Move(oldModules, Path.Combine(extracted, "node_modules")); } catch { } }
+            // Nichts vom letzten Versuch übernehmen: ein abgebrochener Bau hinterlässt Dateien voller Nullen
             if (Directory.Exists(SrcDir)) DeleteDir(SrcDir);
             Directory.Move(extracted, SrcDir);
             Directory.Delete(tmp, true);
@@ -183,8 +181,6 @@ namespace DiscordSidekick
             {
                 { "PATH", nodeDir + ";" + Environment.GetEnvironmentVariable("PATH") },
                 { "npm_config_cache", Path.Combine(CacheDir, "npm") },
-                { "npm_config_store_dir", Path.Combine(CacheDir, "pnpm-store") },
-                { "npm_config_cache_dir", Path.Combine(CacheDir, "pnpm-cache") },
                 { "npm_config_update_notifier", "false" },
                 { "PNPM_HOME", Path.Combine(CacheDir, "pnpm") },
                 { "COREPACK_HOME", Path.Combine(CacheDir, "corepack") },
@@ -192,11 +188,16 @@ namespace DiscordSidekick
                 { "VENCORD_REMOTE", "Vendicated/Vencord" },
                 { "CI", "true" }
             };
+            string pnpmDirs = " --store-dir " + Q(Path.Combine(CacheDir, "pnpm-store")) + " --cache-dir " + Q(Path.Combine(CacheDir, "pnpm-cache"));
             Say("Installiere Bauwerkzeuge (" + pnpm + ") – das dauert beim ersten Mal ein paar Minuten …");
-            if (Run(node, Q(npx) + " --yes " + pnpm + " install --frozen-lockfile", SrcDir, env) != 0)
+            if (Run(node, Q(npx) + " --yes " + pnpm + " install --frozen-lockfile" + pnpmDirs, SrcDir, env) != 0)
             {
-                Say("Erneuter Versuch ohne festgelegte Versionen …");
-                if (Run(node, Q(npx) + " --yes " + pnpm + " install", SrcDir, env) != 0) throw new Exception("Abhängigkeiten konnten nicht installiert werden (siehe Protokoll).");
+                // Häufigste Ursache: beschädigte Reste in den Zwischenspeichern (z. B. nach einem abgebrochenen Versuch)
+                Say("Lösche alle Zwischenspeicher und versuche es einmal ganz frisch …");
+                foreach (var d in new[] { CacheDir, Path.Combine(SrcDir, "node_modules") })
+                    if (Directory.Exists(d)) { try { DeleteDir(d); } catch (Exception e) { Say("Konnte " + d + " nicht löschen: " + e.Message); } }
+                if (Run(node, Q(npx) + " --yes " + pnpm + " install --frozen-lockfile" + pnpmDirs, SrcDir, env) != 0)
+                    throw new Exception("Abhängigkeiten konnten nicht installiert werden (siehe Protokoll).");
             }
             Say("Baue Vencord mit Begleitplugin …");
             if (Run(node, Q(npx) + " --yes " + pnpm + " build", SrcDir, env) != 0) throw new Exception("Bau fehlgeschlagen (siehe Protokoll).");
@@ -382,10 +383,22 @@ namespace DiscordSidekick
 
         static void DeleteDir(string dir)
         {
-            // node_modules enthält schreibgeschützte Dateien und sehr lange Pfade
-            foreach (var f in Directory.GetFiles(dir, "*", SearchOption.AllDirectories)) { try { File.SetAttributes(f, FileAttributes.Normal); } catch { } }
-            for (int i = 0; i < 3; i++) { try { Directory.Delete(dir, true); return; } catch { Thread.Sleep(500); } }
+            // rd folgt keinen Verknüpfungen (pnpm legt viele an) und kommt mit langen Pfaden klar
             Run2("cmd.exe", "/c rd /s /q \"" + dir + "\"");
+            if (!Directory.Exists(dir)) return;
+            for (int i = 0; i < 3; i++)
+            {
+                try { ClearReadOnly(new DirectoryInfo(dir)); Directory.Delete(dir, true); return; }
+                catch { Thread.Sleep(700); Run2("cmd.exe", "/c rd /s /q \"" + dir + "\""); if (!Directory.Exists(dir)) return; }
+            }
+            if (Directory.Exists(dir)) throw new IOException("Ordner lässt sich nicht löschen: " + dir);
+        }
+
+        static void ClearReadOnly(DirectoryInfo d)
+        {
+            foreach (var f in d.GetFiles()) { try { f.Attributes = FileAttributes.Normal; } catch { } }
+            foreach (var sub in d.GetDirectories())
+                if ((sub.Attributes & FileAttributes.ReparsePoint) == 0) ClearReadOnly(sub);
         }
 
         static void Run2(string exe, string args)
