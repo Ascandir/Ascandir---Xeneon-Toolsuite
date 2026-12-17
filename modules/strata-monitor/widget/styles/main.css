@@ -1,0 +1,73 @@
+/* Strata Monitor (Ascandir) – Optik für das iCUE-Widget auf der Xeneon Edge */
+:root {
+  --accent: #7c5cff;
+  --accent-rgb: 124, 92, 255;
+  --bg-alpha: 0.94;
+  --bg: rgba(22, 23, 28, var(--bg-alpha));
+  --surface: rgba(34, 36, 44, var(--bg-alpha));
+  --line: rgba(255, 255, 255, 0.14);
+  --text: #eef0f6;
+  --dim: #a2a7ba;
+  --good: #46c07a;
+  --warn: #e0a53c;
+  --bad: #e0575c;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; height: 100%; font-size: 14px; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", system-ui, sans-serif;
+  overflow: hidden;
+}
+
+#app { display: flex; flex-direction: column; gap: 0.5rem; height: 100%; padding: 0.6rem; }
+
+header { display: flex; align-items: center; gap: 0.45rem; font-size: 0.85rem; color: var(--dim); }
+header .model { color: var(--text); font-weight: 600; }
+header .state { margin-left: auto; }
+
+.dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--bad); flex: none; }
+.dot.ok { background: var(--good); }
+.dot.busy { background: var(--accent); box-shadow: 0 0 0.5rem rgba(var(--accent-rgb), 0.8); }
+.dot.off { background: #5b6070; }
+
+#big { display: flex; align-items: baseline; gap: 0.6rem; }
+.big-num { display: flex; align-items: baseline; gap: 0.35rem; }
+.big-num b { font-size: 2.1rem; font-weight: 700; color: var(--accent); line-height: 1.1; }
+.big-num span { font-size: 0.8rem; color: var(--dim); }
+.phase { margin-left: auto; font-size: 0.8rem; color: var(--dim); text-align: right; max-width: 45%; }
+
+#cards { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; overflow: hidden; }
+body[data-size="s"] #cards { grid-template-columns: 1fr; }
+body[data-size="l"] #cards { grid-template-columns: repeat(3, 1fr); }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.55rem;
+  padding: 0.5rem 0.6rem;
+  display: flex; flex-direction: column; gap: 0.2rem;
+  min-width: 0;
+}
+.card.accent { border-color: rgba(var(--accent-rgb), 0.55); }
+.card .lbl { font-size: 0.72rem; color: var(--dim); text-transform: uppercase; letter-spacing: 0.04em; }
+.card b { font-size: 1.05rem; }
+.card small { font-size: 0.72rem; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body[data-size="s"] .card small { display: none; }
+
+#spark { flex: none; }
+.spark-wrap { background: var(--surface); border: 1px solid var(--line); border-radius: 0.55rem; padding: 0.4rem 0.55rem; }
+.spark { width: 100%; height: 2.6rem; display: block; }
+.spark-wrap small { display: block; font-size: 0.7rem; color: var(--dim); margin-top: 0.2rem; }
+
+.banner { font-size: 0.75rem; color: var(--warn); background: rgba(224, 165, 60, 0.14); border: 1px solid rgba(224, 165, 60, 0.4); border-radius: 0.5rem; padding: 0.4rem 0.55rem; }
+.hidden { display: none !important; }
+
+.overlay { position: absolute; inset: 0; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.ov-box { background: var(--surface); border: 1px solid var(--line); border-radius: 0.7rem; padding: 0.9rem 1rem; max-width: 92%; text-align: center; }
+.ov-title { font-size: 1rem; font-weight: 600; margin-bottom: 0.35rem; color: var(--accent); }
+.ov-box p { margin: 0; font-size: 0.8rem; color: var(--dim); line-height: 1.45; }

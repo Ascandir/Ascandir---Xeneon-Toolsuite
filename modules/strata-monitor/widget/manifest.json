@@ -1,0 +1,31 @@
+{
+  "author": "Ascandir",
+  "id": "com.ascandir.stratamonitor",
+  "name": "Strata Monitor (Ascandir)",
+  "description": "Live-Zahlen von Strata auf der Xeneon Edge: Tokens pro Sekunde, Zustand der Anfrage und die Bilanz der aktuellen OpenCode-Sitzung. Braucht die Ascandir Xeneon Toolsuite mit dem Modul „Strata Monitor“ (localhost:47810).",
+  "version": "1.0.0",
+  "preview_icon": "resources/icon.svg",
+  "min_app_version": "5.45",
+  "min_framework_version": "1.4.0",
+  "os": [
+    {
+      "platform": "windows"
+    }
+  ],
+  "supported_devices": [
+    {
+      "type": "dashboard_lcd",
+      "features": [
+        "sensor-screen"
+      ]
+    }
+  ],
+  "interactive": true,
+  "permissions": [
+    {
+      "type": "url",
+      "domain": "localhost",
+      "port": 47810
+    }
+  ]
+}
