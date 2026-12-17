@@ -57,11 +57,21 @@ namespace Ascandir.StrataMonitor
 
         void Once()
         {
-            string key = KeyOrFetch();
             var errs = new List<string>();
+            bool up = true, auth = false;
 
-            var metrics = Get(mod.Config.StrataUrl + "/metrics", key);
-            var status = Get(mod.Config.StrataUrl + "/status", key);
+            string key = "";
+            try { key = KeyOrFetch(); }
+            catch (Exception e) { errs.Add(Short(e.Message)); }
+
+            Dictionary<string, object> metrics = null, status = null;
+            if (!string.IsNullOrEmpty(key))
+            {
+                try { metrics = Get(mod.Config.StrataUrl + "/metrics", key); }
+                catch (Exception e) { up = false; auth = e.Message.Contains("401"); errs.Add("Strata: " + Short(e.Message)); }
+                try { status = Get(mod.Config.StrataUrl + "/status", key); }
+                catch (Exception e) { up = false; auth = auth || e.Message.Contains("401"); }
+            }
 
             Dictionary<string, object> session = null;
             try
@@ -80,11 +90,40 @@ namespace Ascandir.StrataMonitor
             var hw = Sub(metrics, "hardware");
             var hst = Sub(metrics, "hardware_static");
 
+            // Control-Center: Modellname und ob Strata gerade gestartet oder beendet wird (für die Knöpfe im Widget)
+            Dictionary<string, object> control = null;
+            try { control = Get(mod.Config.ControlUrl + "/api/info", null); } catch { }
+            bool starting = false, stopping = false;
+            try
+            {
+                var jobs = AsList(Json.Read(ReadRaw(mod.Config.ControlUrl + "/api/jobs", null)));
+                if (jobs != null)
+                    foreach (var o in jobs)
+                    {
+                        var j = o as Dictionary<string, object>;
+                        if (j == null || Json.Str(j, "state") != "running") continue;
+                        string title = (Json.Str(j, "title") ?? "").ToLowerInvariant();
+                        if (title.Contains("strata") && title.Contains("start")) starting = true;
+                        if (title.Contains("strata") && title.Contains("beend")) stopping = true;
+                    }
+            }
+            catch { }
+
+            var ctrl = new Dictionary<string, object>
+            {
+                { "up", control != null },
+                { "model", Json.Str(Sub(control, "settings"), "model") },
+                { "family", Json.Str(Sub(control, "settings"), "family") },
+                { "starting", starting },
+                { "stopping", stopping }
+            };
+
             var strata = new Dictionary<string, object>
             {
                 { "url", mod.Config.StrataUrl },
                 { "model", Json.Str(eng, "model") },
-                { "up", true },
+                { "up", up },
+                { "auth", auth },
                 { "busy", IsTrue(status, "busy") },
                 { "state", Json.Str(live, "state") },
                 { "phase", Json.Str(status, "phase") ?? Json.Str(live, "phase") },
@@ -174,6 +213,7 @@ namespace Ascandir.StrataMonitor
                     { "total", totals },
                     { "session", sess },
                     { "hardware", hard },
+                    { "control", ctrl },
                     { "spark", spark },
                     { "settings", new Dictionary<string, object>
                         { { "session", mod.Config.ShowSession }, { "hardware", mod.Config.ShowHardware }, { "sparkline", mod.Config.ShowSparkline } } }
@@ -219,6 +259,56 @@ namespace Ascandir.StrataMonitor
                     throw new Exception("401 – API-Key fehlt oder ist falsch");
                 throw;
             }
+        }
+
+        string ReadRaw(string url, string key)
+        {
+            var req = (HttpWebRequest)WebRequest.Create(url);
+            req.Timeout = 6000;
+            req.ReadWriteTimeout = 6000;
+            req.UserAgent = "Ascandir Xeneon Toolsuite Strata Monitor";
+            if (!string.IsNullOrEmpty(key)) req.Headers["Authorization"] = "Bearer " + key;
+            using (var res = (HttpWebResponse)req.GetResponse())
+            using (var r = new StreamReader(res.GetResponseStream(), Encoding.UTF8))
+                return r.ReadToEnd();
+        }
+
+        Dictionary<string, object> Post(string url, string body)
+        {
+            var req = (HttpWebRequest)WebRequest.Create(url);
+            req.Method = "POST";
+            req.ContentType = "application/json";
+            req.Timeout = 8000;
+            req.ReadWriteTimeout = 8000;
+            req.UserAgent = "Ascandir Xeneon Toolsuite Strata Monitor";
+            if (!string.IsNullOrEmpty(Key)) req.Headers["Authorization"] = "Bearer " + Key;
+            byte[] bytes = Encoding.UTF8.GetBytes(body ?? "");
+            using (var s = req.GetRequestStream()) s.Write(bytes, 0, bytes.Length);
+            using (var res = (HttpWebResponse)req.GetResponse())
+            using (var r = new StreamReader(res.GetResponseStream(), Encoding.UTF8))
+                return Json.ReadObj(r.ReadToEnd());
+        }
+
+        // Knopf im Widget: Strata starten oder beenden (über das Control-Center)
+        public Dictionary<string, object> Cmd(string action)
+        {
+            string path = action == "start" ? "/api/strata/start" : "/api/strata/stop";
+            Dictionary<string, object> r;
+            try { r = Post(mod.Config.ControlUrl + path, "{}"); }
+            catch (WebException e)
+            {
+                string msg = "Control-Center antwortet nicht";
+                if (e.Response != null)
+                {
+                    using (var r2 = new StreamReader(((HttpWebResponse)e.Response).GetResponseStream(), Encoding.UTF8))
+                    {
+                        var err = Json.ReadObj(r2.ReadToEnd());
+                        msg = Json.Str(err, "error") ?? Short(e.Message);
+                    }
+                }
+                throw new Exception(msg);
+            }
+            return r;
         }
 
         void Report(string msg)

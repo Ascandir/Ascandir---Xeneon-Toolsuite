@@ -1,4 +1,4 @@
-// Strata Monitor (Xeneon Toolsuite) – lokaler Webserver (localhost:47810) für das iCUE-Widget.
+﻿// Strata Monitor (Xeneon Toolsuite) – lokaler Webserver (localhost:47810) für das iCUE-Widget.
 //
 // Das Widget liest hier die Zahlen ab: /api/data (Strata und OpenCode, vom Poller vorbereitet).
 // /widget/ zeigt dieselbe Seite im Browser (Vorschau), damit man sieht, was iCUE anzeigt.
@@ -161,6 +161,28 @@ namespace Ascandir.StrataMonitor
                         });
                         return;
                     }
+                case "/api/cmd":
+                    {
+                        var body = Json.ReadObj(BodyText(ctx));
+                        string type = Json.Str(body, "type");
+                        string action = Json.Str(body, "action");
+                        if (type != "strata" || (action != "start" && action != "stop"))
+                        {
+                            SendJson(ctx, new Dictionary<string, object> { { "ok", false }, { "error", "Befehl muss 'start' oder 'stop' sein" } }, 400);
+                            return;
+                        }
+                        var p = mod.Poller;
+                        if (p == null) { SendJson(ctx, new Dictionary<string, object> { { "ok", false }, { "error", "Poller läuft nicht" } }, 500); return; }
+                        Dictionary<string, object> res;
+                        try { res = p.Cmd(action); }
+                        catch (Exception e) { SendJson(ctx, new Dictionary<string, object> { { "ok", false }, { "error", e.Message } }, 500); return; }
+                        string msg = action == "start" ? "Strata startet" : "Strata wird beendet";
+                        if (res != null && !string.IsNullOrEmpty(Json.Str(res, "error"))) msg = Json.Str(res, "error");
+                        mod.Host.Log("Strata Monitor: " + msg);
+                        lock (lk) lastWidget = DateTime.UtcNow;
+                        SendJson(ctx, new Dictionary<string, object> { { "ok", true }, { "message", msg } });
+                        return;
+                    }
             }
 
             if (path == "/" || path == "/widget" || path == "/widget/") { ctx.Response.Redirect("/widget/index.html"); ctx.Response.Close(); return; }
@@ -195,3 +217,4 @@ namespace Ascandir.StrataMonitor
         }
     }
 }
+

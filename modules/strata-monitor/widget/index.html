@@ -7,7 +7,7 @@
   <link rel="icon" href="resources/icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="styles/main.css" />
   <meta name="x-icue-widget-preview" content="resources/preview.png" />
-  <meta name="x-icue-property" content="accentColor" data-label="tr('Accent color')" data-type="color" data-default="'#7c5cff'" />
+  <meta name="x-icue-property" content="accentColor" data-label="tr('Accent color')" data-type="color" data-default="'#8b7bff'" />
   <meta name="x-icue-property" content="bgOpacity" data-label="tr('Background opacity')" data-type="slider" data-default="94" data-min="0" data-max="100" data-step="1" data-unit-label="'%'" />
   <meta name="x-icue-property" content="uiScale" data-label="tr('Text size')" data-type="slider" data-default="100" data-min="70" data-max="150" data-step="5" data-unit-label="'%'" />
   <script id="x-icue-groups" type="application/json">
@@ -18,10 +18,15 @@
 </head>
 <body data-size="m">
   <div id="app">
-    <header id="head"></header>
-    <div id="big"></div>
+    <div id="chips"></div>
+    <section id="meter">
+      <div class="meter-head"><span>Schreibtempo</span><span class="phase" id="phase">–</span></div>
+      <div class="meter-big"><b id="bigNum">0</b><small>Token/s</small></div>
+      <div id="spark"></div>
+      <div class="meter-grid" id="grid"></div>
+    </section>
+    <button id="cmd" type="button" class="cmd">…</button>
     <div id="cards"></div>
-    <div id="spark"></div>
     <div id="banner" class="banner hidden"></div>
     <div id="overlay" class="overlay hidden"></div>
   </div>
