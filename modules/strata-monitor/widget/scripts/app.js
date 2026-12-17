@@ -7,7 +7,7 @@
   var PORT = 47810;
   var BASE = (location.protocol === "http:" && location.port === String(PORT)) ? location.origin : "http://localhost:" + PORT;
 
-  var settings = { accentColor: "#8b7bff", bgOpacity: 94, uiScale: 100 };
+  var settings = { accentColor: "#34d399", bgOpacity: 94, uiScale: 100 };
   var S = { data: null, rev: 0, online: false, fails: 0, started: false, confirmUntil: 0, msg: "", msgUntil: 0 };
   var $ = function (id) { return document.getElementById(id); };
 
@@ -47,7 +47,7 @@
   // ------------------------------------------------------------ Aufbau
   function hexToRgb(h) {
     var m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(String(h || "").trim());
-    return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [139, 123, 255];
+    return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [52, 211, 153];
   }
 
   function layout() {
@@ -92,14 +92,28 @@
     });
   }
 
-  // ------------------------------------------------------------ Helpers
+  // ------------------------------------------------------------ Helfer
   function cell(label, value) {
-    return '<div class="cell"><small>' + esc(label) + "</small><b>" + esc(value) + "</b></div>";
+    return '<div class="cell"><span class="label">' + esc(label) + "</span><b>" + esc(value) + "</b></div>";
   }
 
-  function card(label, value, extra, cls) {
-    return '<div class="card' + (cls ? " " + cls : "") + '"><span class="lbl">' + esc(label) + "</span><b>" + esc(value) + "</b>" +
-      (extra ? "<small>" + esc(extra) + "</small>" : "") + "</div>";
+  function fact(label, value) {
+    return '<div class="fact"><span class="label">' + esc(label) + "</span> <b>" + esc(value) + "</b></div>";
+  }
+
+  function bars(values) {
+    var v = values.slice(-24);
+    if (!v.length) return "";
+    var max = 10;
+    for (var i = 0; i < v.length; i++) max = Math.max(max, Number(v[i]) || 0);
+    max *= 1.15;
+    var out = "";
+    for (var j = 0; j < v.length; j++) {
+      var p = Math.max(6, (Number(v[j]) || 0) / max * 100);
+      var cls = j === v.length - 1 ? " last" : (p > 70 ? " hot" : "");
+      out += '<i style="height:' + p.toFixed(0) + '%' + cls + '"></i>';
+    }
+    return out;
   }
 
   function phaseDe(p) {
@@ -116,51 +130,20 @@
     return String(p);
   }
 
-  function sparkline(values) {
-    var n = values.length;
-    if (!n) return "";
-    var max = 10;
-    for (var i = 0; i < n; i++) max = Math.max(max, Number(values[i]) || 0);
-    max *= 1.15;
-    var pts = [];
-    for (var j = 0; j < n; j++) {
-      var x = (j / (n - 1 || 1)) * 100;
-      var y = 40 - (Number(values[j]) || 0) / max * 34;
-      pts.push(x.toFixed(2) + "," + y.toFixed(2));
-    }
-    var last = Number(values[n - 1]) || 0;
-    var ly = 40 - last / max * 34;
-    var fill = "M0,42 L" + pts.join(" ") + " L100,42 Z";
-    return '<svg class="spark" viewBox="0 0 100 44" preserveAspectRatio="none">' +
-      '<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0" stop-color="var(--accent)" stop-opacity="0.45"/>' +
-      '<stop offset="1" stop-color="var(--accent2)" stop-opacity="0"/>' +
-      "</linearGradient></defs>" +
-      '<line x1="0" y1="42.5" x2="100" y2="42.5" stroke="var(--line)" stroke-width="0.6"/>' +
-      '<path d="' + fill + '" fill="url(#sg)"/>' +
-      '<polyline points="' + pts.join(" ") + '" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>' +
-      '<circle cx="100" cy="' + ly.toFixed(2) + '" r="1.6" fill="var(--accent)"/>' +
-      "</svg>";
-  }
-
   // ------------------------------------------------------------ Knopf
-  function cmdLabel(s) {
-    if (S.confirmUntil > Date.now()) return "■ Wirklich beenden? Nochmals tippen";
-    if (s.stopping) return "Strata wird beendet …";
-    if (s.starting) return "Strata startet …";
-    if (s.up) return "■ Strata beenden";
-    return "▶ Strata starten";
-  }
-
   function renderButton(s) {
     var b = $("cmd");
-    var busy = !!s.busy, confirm = S.confirmUntil > Date.now();
-    b.textContent = cmdLabel(s);
-    b.className = "cmd " + (!s.up ? "start" : "stop") + (s.starting || s.stopping ? " wait" : "");
+    var confirm = S.confirmUntil > Date.now();
+    var text = confirm ? "■ Wirklich beenden? Nochmals tippen" :
+      s.stopping ? "Strata wird beendet …" :
+      s.starting ? "Strata startet …" :
+      s.up ? "■ Strata beenden" : "▶ Strata starten";
+    b.textContent = text;
+    b.className = "btn " + (!s.up ? "primary" : "danger") + (s.starting || s.stopping ? " wait" : "");
     b.disabled = !S.online || s.starting || s.stopping || confirm;
     b.onclick = function () {
       if (!s.up) { send("start"); return; }
-      if (busy && !confirm) { S.confirmUntil = Date.now() + 6000; render(); return; }
+      if (s.busy && !confirm) { S.confirmUntil = Date.now() + 6000; render(); return; }
       send("stop");
     };
   }
@@ -183,17 +166,18 @@
     var d = S.data;
 
     if (!S.online || !d) {
-      $("chips").innerHTML = "";
-      $("meter").innerHTML = '<div class="meter-head"><span>Schreibtempo</span><span class="phase">–</span></div>' +
-        '<div class="meter-big"><b>–</b><small>Token/s</small></div>';
+      $("phase").textContent = "–";
+      $("dot").className = "dot off";
+      $("model").textContent = "–";
+      $("big").textContent = "–";
+      $("bars").innerHTML = "";
       $("grid").innerHTML = "";
-      $("spark").innerHTML = "";
+      $("facts").innerHTML = "";
       var b = $("cmd");
       b.textContent = "Toolsuite nicht erreichbar";
-      b.className = "cmd wait";
+      b.className = "btn wait";
       b.disabled = true;
       b.onclick = null;
-      $("cards").innerHTML = "";
       $("banner").classList.add("hidden");
       $("overlay").classList.remove("hidden");
       $("overlay").innerHTML = '<div class="ov-box"><div class="ov-title">Toolsuite nicht erreichbar</div>' +
@@ -210,36 +194,28 @@
       !st.up ? (st.auth ? "kein Zugriff (API-Key)" : "Strata aus") :
       busy ? phaseDe(st.phase) : (st.queued ? st.queued + " wartend" : "bereit");
 
-    var model = ctrl.model ? ((ctrl.family ? ctrl.family + " " : "") + ctrl.model) : (st.model || "kein Modell");
-
-    $("chips").innerHTML = '<span class="chip"><span class="dot ' + (busy ? "busy" : (st.up ? "ok" : "off")) + '"></span>Strata ' +
-      esc(st.up ? (busy ? "arbeitet" : "bereit") : "aus") + "</span>" +
-      '<span class="chip">' + esc(model) + "</span>";
-
-    $("meter").innerHTML = '<div class="meter-head"><span>Schreibtempo</span><span class="phase ' + (busy ? "busy" : "") + '">' + esc(phase) + "</span></div>" +
-      '<div class="meter-big"><b>' + (busy ? dec(tps, 1) : "0") + "</b><small>Token/s</small></div>";
-
-    var sp = d.spark || [];
-    if (cfg.sparkline && sp.length) {
-      $("spark").innerHTML = '<div class="spark-wrap">' + sparkline(sp) + "<small>Verlauf der letzten " + sp.length + " Sekunden</small></div>";
-    } else $("spark").innerHTML = "";
+    $("phase").textContent = phase;
+    $("dot").className = "dot " + (busy ? "busy" : (st.up ? "ok" : "off"));
+    $("model").textContent = ctrl.model ? ((ctrl.family ? ctrl.family + " " : "") + ctrl.model) : (st.model || "kein Modell");
+    $("big").textContent = busy ? dec(tps, 1) : "0";
+    $("bars").innerHTML = bars(d.spark || []);
 
     $("grid").innerHTML = cell("geschrieben", num(st.generated) + (st.max_tokens ? " / " + num(st.max_tokens) : "")) +
       cell("Ø Tempo", st.tok_s_mean ? dec(st.tok_s_mean, 1) + " T/s" : "–") +
       cell("Prompt", num(st.prompt_tokens)) +
-      cell("Dauer", st.elapsed_s ? Number(st.elapsed_s).toFixed(0) + " s" : "–");
+      cell("Dauer", st.elapsed_s ? dec(st.elapsed_s, 0) + " s" : "–");
+
+    var lines = "";
+    if (cfg.session && sess.found) {
+      lines += fact("Sitzung", num(sess.output) + " Ausgabe · " + num(sess.input) + " Eingabe · " + num(sess.reasoning) + " Gedanken");
+    }
+    lines += fact("Gesamt", num(tot.output_tokens) + " Token · " + num(tot.requests) + " Anfragen · " + num(tot.hit_pct) + "% Trefferquote");
+    if (cfg.hardware && hard.gpu_name) {
+      lines += fact("Hardware", hard.gpu_util + "% GPU · " + hard.gpu_temp + " °C · RAM " + num(hard.ram_used_gib) + "/" + num(hard.ram_total_gib) + " GiB");
+    }
+    $("facts").innerHTML = lines;
 
     renderButton({ up: st.up, busy: busy, starting: ctrl.starting, stopping: ctrl.stopping });
-
-    var html = "";
-    if (cfg.session && sess.found) {
-      html += card("Chat-Sitzung", num(sess.output) + " Token", esc(sess.title || "") + " · Eingabe " + num(sess.input) + ", Gedanken " + num(sess.reasoning) + ", Cache " + num(sess.cache_read), "session");
-    }
-    html += card("Gesamt", num(tot.output_tokens) + " Token", num(tot.requests) + " Anfragen · " + num(tot.hit_pct) + "% Trefferquote");
-    if (cfg.hardware && hard.gpu_name) {
-      html += card("Hardware", hard.gpu_util + "% GPU", esc(hard.gpu_name) + " · " + hard.gpu_temp + " °C · " + num(hard.gpu_power_w) + " W · RAM " + num(hard.ram_used_gib) + "/" + num(hard.ram_total_gib) + " GiB", "hardware");
-    }
-    $("cards").innerHTML = html;
 
     var ban = $("banner");
     var text = S.msgUntil > Date.now() ? S.msg : (d.error || "");

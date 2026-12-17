@@ -17,16 +17,19 @@ Modul der Ascandir Xeneon Toolsuite. Es zeigt auf der Xeneon Edge die laufenden 
 Nach dem Installieren öffnet die Toolsuite den Import in iCUE. Das Widget heißt **Strata Monitor** und
 spricht mit dem Modul über `http://localhost:47810` (feste Permission im Widget-Manifest).
 
-Anzeige (optisch an die Schreibübersicht der Strata Suite angelehnt):
+Anzeige im Strata-Look (dunkle Karte, Outfit-Schrift, Labels in Großbuchstaben, grüner Akzent):
 - großer Wert: Tokens pro Sekunde (live)
-- Zustand der Anfrage: beschäftigt, wartet, Warteschlange, Phase
-- Karten: geschrieben / Ø Tempo / Prompt / Dauer
-- Chat-Sitzung: Ausgabe, Eingabe, Gedanken, Zwischenspeicher der zuletzt geöffneten OpenCode-Sitzung
-- Hardware: GPU-Auslastung, Temperatur, Leistung, CPU, Arbeitsspeicher
-- Verlauf der letzten Sekunden als kleiner Sparklines-Streifen
+- Modellzeile in Mono, mit Statuspunkt und Phase
+- Aktivitätsbalken der letzten Sekunden
+- Zahlenkarten: geschrieben / Ø Tempo / Prompt / Dauer
+- Zeilen für Sitzung und Hardware, wenn in den Moduleinstellungen eingeschaltet
 - Knopf: **▶ Strata starten** bzw. **■ Strata beenden**. Wenn Strata gerade arbeitet, fragt der
   zweite Tipp nach („Wirklich beenden?“). Der Knopf braucht das Control-Center, weil Start und
   Beenden dort laufen (`/api/strata/start`, `/api/strata/stop`).
+
+Die Schrift Outfit liegt als `widget/resources/fonts/outfit-latin-wght.woff2` im Widget
+(Sil OFL-Lizenz, siehe `widget/resources/fonts/OFL.txt`). Falls iCUE die Schrift nicht lädt,
+nutzt das Widget Segoe UI als Ausweichschrift.
 
 In iCUE zusätzlich einstellbar: Akzentfarbe, Hintergrund-Deckkraft, Textgröße. Was gezeigt wird
 (Sitzung, Hardware, Verlauf) steht in den Moduleinstellungen.
