@@ -61,15 +61,15 @@
     {
       "id": "strata-monitor",
       "name": "Strata Monitor",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "type": "module",
       "description": "KI-Posten auf der Xeneon Edge: Tokens pro Sekunde live, Token-Bilanz der laufenden Chat-Sitzung und die wichtigsten Begleitzahlen (Phase, Kontextfüllung, GPU). Holt die Zahlen von Strata auf localhost:8080 und von OpenCode auf localhost:4096.",
-      "notes": "Erste Version: großer Tokens-pro-Sekunde-Wert, Bilanz der aktuellen OpenCode-Sitzung, Phase und Kontext, GPU-Auslastung. Läuft über das Control-Center (4100), das den API-Key für Strata nennt.",
+      "notes": "Design im Strata-Karten-Look: Outfit-Schrift im Widget, Modellzeile, Aktivitätsbalken und Start-/Beenden-Knopf über das Control-Center.",
       "repo": "",
       "requires": "1.3.0",
-      "url": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/releases/download/strata-monitor-v1.0.0/strata-monitor-1.0.0.zip",
-      "sha256": "10b2ec4818c872a852de4246216480959924db18c1c20c38badaf8af0dd75423",
-      "size": 47127
+      "url": "https://github.com/Ascandir/Ascandir---Xeneon-Toolsuite/releases/download/strata-monitor-v1.0.1/strata-monitor-1.0.1.zip",
+      "sha256": "fc8bd67ce2eb4ef7ce3e7cd7db13dc5f691701ddd96003ddb8a8621218ab4cc4",
+      "size": 120219
     },
     {
       "id": "wow-forever",
