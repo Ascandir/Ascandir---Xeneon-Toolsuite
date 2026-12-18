@@ -31,7 +31,7 @@ Discords offizielle Schnittstelle gibt Server-Ordner, die Reihenfolge der Server
 - deine **echten Direktnachrichten** in Discords Reihenfolge
 - ein **Eingabefeld**: Nachrichten direkt vom Widget schreiben
 
-Einrichten: Toolsuite → Discord Sidekick → **Einrichten**. Die Toolsuite baut Vencord mit dem Plugin aus dem offiziellen Quellcode (Node.js wird bei Bedarf in den Toolsuite-Ordner geladen) und hängt es mit dem offiziellen Vencord-Installer in Discord ein. Discord startet dabei einmal neu. Vencord-Einstellungen, Plugins und Themes bleiben erhalten. Alles Weitere liegt unter `data\discord\vencord`. Neue Vencord-Versionen und Plugin-Updates meldet die Toolsuite, **Aktualisieren** baut neu. **Zurück zum normalen Vencord** hängt wieder das offizielle Vencord ohne Plugin ein.
+Einrichten: Toolsuite → Discord Sidekick → **Einrichten**. Die Toolsuite baut Vencord mit dem Plugin aus dem offiziellen Quellcode (Node.js wird bei Bedarf in den Toolsuite-Ordner geladen) und hängt es mit dem offiziellen Vencord-Installer in Discord ein. Discord startet dabei einmal neu. Vencord-Einstellungen, Plugins und Themes bleiben erhalten. Das gebaute Plugin wird in den normalen Vencord-Ordner kopiert; Node.js, Quellcode und Zwischenspeicher bleiben unter `data\discord\vencord`. Neue Vencord-Versionen und Plugin-Updates meldet die Toolsuite, **Aktualisieren** baut neu. **Zurück zum normalen Vencord** hängt wieder das offizielle Vencord ohne Plugin ein.
 
 Hinweis: Client-Mods wie Vencord verstoßen offiziell gegen Discords Nutzungsbedingungen.
 

@@ -62,13 +62,13 @@ namespace DiscordSidekick
             Note("Discords offizielle Schnittstelle gibt Server-Ordner, die Reihenfolge deiner Serverleiste, Kategorien, Threads, Ungelesenes und deine Direktnachrichten nicht heraus. " +
                  "Das Begleitplugin „AscandirSidekick“ läuft in deinem Vencord und schickt genau das an die Toolsuite – dann sieht das Widget aus wie dein Discord, und du kannst vom Widget aus schreiben.");
             Note("„Einrichten“ baut Vencord mit dem Plugin aus dem offiziellen Quellcode (dauert beim ersten Mal ein paar Minuten) und hängt es in Discord ein. Discord startet dabei einmal neu. " +
-                 "Deine Vencord-Einstellungen, Plugins und Themes bleiben erhalten. Node.js, Quellcode und Zwischenspeicher landen im Toolsuite-Ordner unter data\\discord\\vencord.");
+                  "Deine Vencord-Einstellungen, Plugins und Themes bleiben im normalen Vencord-Ordner. Node.js, Quellcode und Zwischenspeicher landen im Toolsuite-Ordner unter data\\discord\\vencord.");
             Note("Hinweis: Client-Mods wie Vencord verstoßen offiziell gegen Discords Nutzungsbedingungen – das gilt für dein Vencord schon heute, das Plugin ändert daran nichts.");
             Add(vcStatus);
             var vrow = Row();
             vrow.Controls.Add(btnVc);
             vrow.Controls.Add(btnVcRevert);
-            vrow.Controls.Add(Btn("Ordner öffnen", () => { System.IO.Directory.CreateDirectory(m.Vencord.Root); Module.Open(m.Vencord.Root); }));
+            vrow.Controls.Add(Btn("Vencord-Ordner öffnen", () => { System.IO.Directory.CreateDirectory(m.Vencord.NormalVencordDir); Module.Open(m.Vencord.NormalVencordDir); }));
             Add(vrow);
             Add(vcLog);
             btnVc.Click += (s, e) =>

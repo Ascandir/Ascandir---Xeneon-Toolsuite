@@ -1,12 +1,12 @@
 {
   "id": "discord",
   "name": "Discord Sidekick",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "type": "module",
   "assembly": "DiscordSidekick.Module.dll",
   "class": "DiscordSidekick.Module",
   "description": "Discord auf der Xeneon Edge: Server und Kanäle durchblättern, sehen wer in welchem Sprachkanal ist, Calls beitreten und verlassen, Chats mitlesen, Benachrichtigungen, Teilnehmer im Call mit Lautstärke pro Person, Stumm/Taub. Braucht die Discord-Desktop-App und eine eigene (kostenlose) Discord-App – die Einrichtung führt dich Schritt für Schritt.",
-  "notes": "Vencord-Einrichtung: behebt „unexpected argument --cache-dir“ mit pnpm 12. Übernimmt nichts von früheren, abgebrochenen Versuchen und startet bei Fehlern mit geleerten Zwischenspeichern einmal ganz frisch.",
+  "notes": "Vencord-Einrichtung kopiert das gebaute Plugin jetzt in den normalen Vencord-Ordner, damit Themes und Einstellungen dort bleiben. Der Installer startet Discord ohne VENCORD_USER_DATA_DIR.",
   "references": [
     "System.Windows.Forms.dll",
     "System.Drawing.dll",

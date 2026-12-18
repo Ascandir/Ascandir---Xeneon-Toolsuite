@@ -1,6 +1,7 @@
 // Discord Sidekick – richtet das Vencord-Begleitplugin ein: Vencord aus dem Quellcode bauen (mit Plugin) und in Discord einhängen.
 // Alles liegt im Datenordner des Moduls (data\discord\vencord): Node.js (falls nicht installiert), Vencord, Zwischenspeicher.
 // Vencords eigene Einstellungen (Plugins, Themes wie MaterialDiscord) bleiben, wo Vencord sie immer ablegt.
+// Das gebaute Plugin wird in den normalen Vencord-Ordner kopiert, damit Discord nicht im Toolsuite-Ordner sucht.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -31,6 +32,17 @@ namespace DiscordSidekick
         string InfoFile { get { return Path.Combine(root, "installiert.json"); } }
         string PluginSrc { get { return Path.Combine(moduleDir, "vencord-plugin"); } }
 
+        public string NormalVencordDir
+        {
+            get
+            {
+                string d = Environment.GetEnvironmentVariable("DISCORD_USER_DATA_DIR");
+                if (!string.IsNullOrEmpty(d)) return Path.Combine(Path.GetDirectoryName(d), "VencordData");
+                return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Vencord");
+            }
+        }
+        string NormalDist { get { return Path.Combine(NormalVencordDir, "dist"); } }
+
         public VencordSetup(string moduleDir, string dataDir, Action<string> log)
         {
             this.moduleDir = moduleDir;
@@ -51,7 +63,11 @@ namespace DiscordSidekick
                 return new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(t).ToLocalTime();
             }
         }
-        public bool IsInstalled { get { return File.Exists(InfoFile) && File.Exists(Path.Combine(SrcDir, "dist", "patcher.js")); } }
+        public bool IsInstalled
+        {
+            get { return File.Exists(InfoFile) &&
+                (File.Exists(Path.Combine(NormalDist, "patcher.js")) || File.Exists(Path.Combine(SrcDir, "dist", "patcher.js"))); }
+        }
 
         Dictionary<string, object> Info()
         {
@@ -207,10 +223,15 @@ namespace DiscordSidekick
             if (Run(node, Q(npx) + " --yes " + pnpm + " build", SrcDir, env) != 0) throw new Exception("Bau fehlgeschlagen (siehe Protokoll).");
             if (!File.Exists(Path.Combine(SrcDir, "dist", "patcher.js"))) throw new Exception("Bau ohne Ergebnis (dist\\patcher.js fehlt).");
 
+            Say("Kopiere das gebaute Vencord in den normalen Vencord-Ordner: " + NormalVencordDir);
+            Directory.CreateDirectory(NormalDist);
+            foreach (var f in Directory.GetFiles(Path.Combine(SrcDir, "dist")))
+                File.Copy(f, Path.Combine(NormalDist, Path.GetFileName(f)), true);
+
             // 5. In Discord einhängen (beendet und startet Discord neu)
             DownloadInstaller();
             Say("Hänge Vencord in Discord ein – Discord startet dabei neu …");
-            var ienv = new Dictionary<string, string> { { "VENCORD_USER_DATA_DIR", SrcDir }, { "VENCORD_DEV_INSTALL", "1" } };
+            var ienv = new Dictionary<string, string> { { "VENCORD_DEV_INSTALL", "1" } };
             int code = Run(InstallerExe, "--install --branch auto", Path.GetDirectoryName(InstallerExe), ienv);
             if (code != 0) throw new Exception("Vencord-Installer meldet Fehler " + code + " (läuft Discord als Administrator?)");
 
