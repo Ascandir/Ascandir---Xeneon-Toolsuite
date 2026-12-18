@@ -218,7 +218,7 @@
     renderButton({ up: st.up, busy: busy, starting: ctrl.starting, stopping: ctrl.stopping });
 
     var ban = $("banner");
-    var text = S.msgUntil > Date.now() ? S.msg : (d.error || "");
+    var text = S.msgUntil > Date.now() ? S.msg : "";
     if (text) {
       ban.innerHTML = "<span>" + esc(text) + "</span>";
       ban.classList.remove("hidden");
