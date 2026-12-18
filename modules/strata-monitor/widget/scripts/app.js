@@ -54,8 +54,8 @@
     var w = innerWidth, h = innerHeight;
     var size = h < 470 ? "s" : (w >= 1100 ? "l" : "m");
     if (document.body.dataset.size !== size) document.body.dataset.size = size;
-    var base = size === "s" ? Math.min(h / 344 * 12, w / 600 * 12) : Math.min(h / 696 * 15, (size === "l" ? w / 1100 : w / 640) * 15);
-    base = Math.max(9, Math.min(base, 22));
+    var base = size === "s" ? Math.min(h / 310 * 15, w / 530 * 15) : Math.min(h / 610 * 18, (size === "l" ? w / 980 : w / 500) * 18);
+    base = Math.max(14, Math.min(base, 24));
     document.documentElement.style.fontSize = (base * settings.uiScale / 100).toFixed(2) + "px";
   }
 

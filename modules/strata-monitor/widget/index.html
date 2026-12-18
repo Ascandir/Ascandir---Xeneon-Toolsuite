@@ -19,19 +19,22 @@
 <body data-size="m">
   <div id="app">
     <section id="card">
-      <div class="row">
-        <span class="label">Strata Monitor</span>
-        <span class="phase" id="phase">–</span>
-      </div>
-      <div class="row">
+      <div class="head">
         <span class="dot off" id="dot"></span>
-        <span class="label">Modell</span>
+        <div class="brand"><b>Strata Monitor</b></div>
+        <span class="chip" id="phase">–</span>
       </div>
-      <div class="mono" id="model">–</div>
 
-      <div class="meter">
-        <div class="label">Schreibtempo</div>
-        <div class="big"><b id="big">0</b><span>Token/s</span></div>
+      <div class="panel">
+        <span class="label">Modell</span>
+        <div class="model" id="model">–</div>
+      </div>
+
+      <div class="panel hero">
+        <div class="hero-top">
+          <span class="label">Schreibtempo</span>
+          <div class="big"><b id="big">0</b><span>Token/s</span></div>
+        </div>
         <div class="bars" id="bars"></div>
       </div>
 

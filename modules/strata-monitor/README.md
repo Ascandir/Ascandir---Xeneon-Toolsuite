@@ -17,9 +17,9 @@ Modul der Ascandir Xeneon Toolsuite. Es zeigt auf der Xeneon Edge die laufenden 
 Nach dem Installieren öffnet die Toolsuite den Import in iCUE. Das Widget heißt **Strata Monitor** und
 spricht mit dem Modul über `http://localhost:47810` (feste Permission im Widget-Manifest).
 
-Anzeige im Strata-Look (dunkle Karte, Outfit-Schrift, Labels in Großbuchstaben, grüner Akzent):
+Anzeige im modernen Strata-Look (dunkle Karte, Outfit-Schrift, größere Labels in Großbuchstaben, grüner Akzent, Statuschip):
 - großer Wert: Tokens pro Sekunde (live)
-- Modellzeile in Mono, mit Statuspunkt und Phase
+- Modellzeile in Mono, mit Statuspunkt und Phase als Chip
 - Aktivitätsbalken der letzten Sekunden
 - Zahlenkarten: geschrieben / Ø Tempo / Prompt / Dauer
 - Zeilen für Sitzung und Hardware, wenn in den Moduleinstellungen eingeschaltet
